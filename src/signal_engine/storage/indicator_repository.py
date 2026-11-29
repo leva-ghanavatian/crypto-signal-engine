@@ -36,7 +36,7 @@ class IndicatorRepository:
             conn.execute(insert(t), records)
         return len(records)
 
-        def load_window(self, exchange: str, symbol: str, timeframe: int, from_ts: int) -> pd.DataFrame:
+    def load_window(self, exchange: str, symbol: str, timeframe: int, from_ts: int) -> pd.DataFrame:
             """Indicator rows with ts >= from_ts, oldest first; NULLs become NaN."""
             cols = ["ts", *RAW_COLUMNS, *INDICATOR_COLUMNS]
             stmt = select(*(t.c[name] for name in cols)).where(

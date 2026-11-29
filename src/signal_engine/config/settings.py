@@ -19,7 +19,7 @@ class Settings(BaseSettings):
 
     # exchange
     nobitex_base_url: str = "https://apiv2.nobitex.ir"
-    timeframe: int = "60"              # minutes, as the Nobitex UDF API expects
+    timeframe: int = 60              # minutes, as the Nobitex UDF API expects
     request_timeout: int = 30
     max_retries: int = 3
     retry_backoff_seconds: float = 2.0

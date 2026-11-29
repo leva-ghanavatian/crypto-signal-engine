@@ -1,8 +1,8 @@
 from sqlalchemy import (BigInteger, Boolean, Column, Float, MetaData, SmallInteger,
-                        String, Table, Unicode)
-from signal_engine.domain.indicator_columns import INDICATOR_COLUMNS, RAW_COLUMNS
-from sqlalchemy import (BigInteger, Boolean, Column, Float, MetaData, SmallInteger,
                         String, Table, Unicode, UnicodeText)
+
+from signal_engine.domain.indicator_columns import INDICATOR_COLUMNS, RAW_COLUMNS
+
 metadata = MetaData()
 
 symbols = Table(

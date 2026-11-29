@@ -17,22 +17,20 @@ def _pick(result, prefix: str) -> pd.Series:
         return None
     if isinstance(result, pd.Series):
         return result
-    if isinstance(result, tuple):              # e.g. ichimoku returns (main, forward_span)
-        result = result[0]
-    if isinstance(result, pd.Series):
-        return result
+
     matches = [c for c in result.columns if c.startswith(prefix)]
     if len(matches) != 1:
         raise ValueError(f"expected exactly one column starting with {prefix!r}, got {matches}")
     return result[matches[0]]
 
 
-def compute_indicators(candles: pd.DataFrame) -> pd.DataFrame:
+def compute_indicators(candles: pd.DataFrame, tz: str = "UTC") -> pd.DataFrame:
     """Compute all indicators for ONE symbol/timeframe.
 
     candles: columns ts, open, high, low, close, volume; ascending ts, no duplicates.
     Returns a frame with the same row order and exactly INDICATOR_COLUMNS.
     Every value at row t uses only rows <= t (no look-ahead).
+    tz: timezone whose midnight resets the VWAP (pass the exchange's local day).
     """
     d = candles.reset_index(drop=True)
     o, h, l, c, v = (d[k].astype(float) for k in ("open", "high", "low", "close", "volume"))
