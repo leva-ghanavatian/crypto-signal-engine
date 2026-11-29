@@ -1,0 +1,16 @@
+exchange: nobitex
+
+active:            # was cryptos_to_analyze
+  - 1INCHIRT
+  - AAVEIRT
+  # ...
+
+caution:           # was cryptos_to_analyze_causion: still ingested, flagged
+  - PHAIRT
+  - ACTIRT
+  # ...
+
+inactive:          # was crypros_deleted
+  - ZENTIRT
+  - ZETAIRT
+  # ...

@@ -1,0 +1,19 @@
+strategies:
+  - name: composite
+    version: "1"
+    type: composite
+    enabled: true
+    min_weight_coverage: 0.8        # skip rows where too many indicators are still warming up
+    thresholds:                     # on the signed score (-1 .. +1); calibrate with backtesting
+      strong_buy: 0.5
+      buy: 0.2
+      sell: -0.2
+      strong_sell: -0.5
+    weights:                        # same relative weights the old engine used
+      rsi: 2
+      rsi_ema: 1.5
+      macd: 2.5
+      bollinger: 2
+      momentum: 3
+      trend: 2
+      price_action: 1.5
