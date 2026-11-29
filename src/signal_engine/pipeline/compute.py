@@ -39,7 +39,7 @@ class IndicatorService:
         if gaps:
             logger.warning("%s: %d gap(s) in candle window; indicators span the gap", symbol, gaps)
 
-        values = compute_indicators(window)
+        values = compute_indicators(window, tz=get_settings().timezone)
         result = pd.concat([window[["ts", *RAW_COLUMNS]], values], axis=1)
         if last is not None:
             result = result[result["ts"] > last]

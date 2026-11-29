@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from signal_engine.domain.trade_plan import DEFAULT_FEE_RATE
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
@@ -27,6 +28,8 @@ class Settings(BaseSettings):
     fetch_lookback_candles: int = 300  # enough warm-up for EMA50 / Ichimoku 52
     indicator_warmup_candles: int = 300   # history re-read before new rows (EMA/RSI/ATR convergence)
     timezone: str = "Asia/Tehran"
+    schedule_offset_minutes: int = 2   # wait this long after a candle closes before fetching
+    trading_fee_rate: float = DEFAULT_FEE_RATE
 
     # logging
     log_level: str = "INFO"

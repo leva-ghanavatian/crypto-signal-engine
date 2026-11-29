@@ -2,6 +2,9 @@
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
+[project.scripts]
+signal-engine = "signal_engine.cli:main"
+
 [project]
 name = "signal-engine"
 version = "0.1.0"

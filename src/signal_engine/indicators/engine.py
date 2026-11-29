@@ -13,6 +13,12 @@ def _pick(result, prefix: str) -> pd.Series:
     """
     if isinstance(result, tuple):              # e.g. ichimoku returns (main, forward_span)
         result = result[0]
+    if result is None:                         # pandas_ta returns None when there is too little history
+        return None
+    if isinstance(result, pd.Series):
+        return result
+    if isinstance(result, tuple):              # e.g. ichimoku returns (main, forward_span)
+        result = result[0]
     if isinstance(result, pd.Series):
         return result
     matches = [c for c in result.columns if c.startswith(prefix)]
@@ -89,7 +95,7 @@ def compute_indicators(candles: pd.DataFrame) -> pd.DataFrame:
     out["ad"] = ta.ad(h, l, c, v)
     out["cmf_20"] = ta.cmf(h, l, c, v, length=20)
     out["vpt"] = ta.pvt(c, v)
-    day = pd.to_datetime(d["ts"], unit="s", utc=True).dt.floor("D")      # VWAP resets every UTC day
+    day = pd.to_datetime(d["ts"], unit="s", utc=True).dt.tz_convert(tz).dt.floor("D")   # VWAP resets each local day
     typical_x_vol = (h + l + c) / 3 * v
     out["vwap"] = typical_x_vol.groupby(day).cumsum() / v.groupby(day).cumsum()
 

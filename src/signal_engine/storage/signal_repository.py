@@ -38,3 +38,12 @@ class SignalRepository:
                          strategy=strategy, strategy_version=version)
             conn.execute(insert(t), records)
         return len(records)
+    
+    def load(self, exchange: str, symbol: str, timeframe: int, strategy: str, version: str) -> pd.DataFrame:
+        """All stored signals of one strategy version for a symbol, oldest first."""
+        stmt = select(t.c.ts, t.c.signal, t.c.score).where(
+            t.c.exchange == exchange, t.c.symbol == symbol, t.c.timeframe == timeframe,
+            t.c.strategy == strategy, t.c.strategy_version == version).order_by(t.c.ts)
+        with self._engine.connect() as conn:
+            df = pd.DataFrame(conn.execute(stmt).all(), columns=["ts", "signal", "score"])
+        return df.astype({"ts": "int64", "score": "float64"})
