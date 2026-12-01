@@ -98,8 +98,6 @@ active:   # tracked: ingested, indicators computed, signals evaluated (old: cryp
   - OPIRT
   - ORCAIRT
   - PAXGIRT
-  - PEPE2IRT
-  - PEPEIRT
   - PENDLEIRT
   - PENGUIRT
   - PNUTIRT
@@ -109,7 +107,6 @@ active:   # tracked: ingested, indicators computed, signals evaluated (old: cryp
   - RAYIRT
   - RENDERIRT
   - RSRIRT
-  - SAMOIRT
   - SANDIRT
   - SEIIRT
   - SKLIRT
@@ -126,7 +123,6 @@ active:   # tracked: ingested, indicators computed, signals evaluated (old: cryp
   - SAHARAIRT
   - SYRUPIRT
   - TNSRIRT
-  - TONIRT
   - TRXIRT
   - TIRT
   - TURBOIRT
@@ -200,11 +196,6 @@ active:   # tracked: ingested, indicators computed, signals evaluated (old: cryp
   - 100K_FLOKIIRT
 
 caution:   # NOTE: the old code defined this list but never fetched it. See README before enabling.
-  - PHAIRT
-  - ACTIRT
-  - YGGIRT
-  - XAIIRT
-  - GOATIRT
   - EGLDIRT
   - TRBIRT
   - MOODENGIRT
@@ -297,3 +288,11 @@ inactive:   # not tracked (old: crypros_deleted, typo and duplicate removed)
   - MEIRT
   - WBTCIRT
   - YFIIRT
+  - GOATIRT
+  - PEPE2IRT
+  - PEPEIRT
+  - PHAIRT
+  - SAMOIRT
+  - TONIRT
+  - XAIIRT
+  - YGGIRT
