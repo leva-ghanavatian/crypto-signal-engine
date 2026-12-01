@@ -10,7 +10,7 @@ class SymbolRepository:
 
     def get_active(self, exchange: str) -> list[str]:
         stmt = select(t.c.symbol).where(
-            t.c.exchange == exchange, t.c.is_active.is_(True)
+            t.c.exchange == exchange, t.c.is_active == True
         ).order_by(t.c.symbol)
         with self._engine.connect() as conn:
             return list(conn.execute(stmt).scalars())
