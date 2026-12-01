@@ -19,3 +19,35 @@ The original environment was:
 The commands can be adapted for another server or machine.
 
 ---
+
+# 1. Prerequisites
+
+Make sure the following are installed:
+
+- Python
+- SQL Server
+- SQL Server Management Studio (SSMS)
+- Microsoft ODBC Driver 17 for SQL Server
+- Project dependencies
+
+Open PowerShell and navigate to the project directory:
+
+```powershell
+cd C:\02_master\languages\python\crypto-signal-engine
+```
+
+Activate the virtual environment:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+The terminal should show:
+
+```text
+(.venv)
+```
+
+If setting up a completely new machine, create the virtual environment and install the project dependencies according to the repository's installation instructions.
+
+---
