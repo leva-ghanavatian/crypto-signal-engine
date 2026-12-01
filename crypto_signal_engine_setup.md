@@ -51,3 +51,25 @@ The terminal should show:
 If setting up a completely new machine, create the virtual environment and install the project dependencies according to the repository's installation instructions.
 
 ---
+
+# 2. Create the SQL Server Database
+
+First, create an empty database manually.
+
+1. Open SQL Server Management Studio.
+2. Connect to your SQL Server instance.
+3. In Object Explorer, right-click **Databases**.
+4. Select **New Database**.
+5. Enter:
+
+```text
+CryptoSignalEngine
+```
+
+6. Click OK.
+
+**Important:** Creating the database and creating its tables are two separate operations.
+
+We create the database in SSMS and initialize its tables using Python in the next steps.
+
+---
