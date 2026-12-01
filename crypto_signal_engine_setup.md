@@ -73,3 +73,46 @@ CryptoSignalEngine
 We create the database in SSMS and initialize its tables using Python in the next steps.
 
 ---
+
+# 3. Configure the .env File
+
+Create a `.env` file in the project root.
+
+The configuration used in our original setup was:
+
+```env
+DATABASE_URL=mssql+pyodbc:///?odbc_connect=DRIVER%3D%7BODBC+Driver+17+for+SQL+Server%7D%3BSERVER%3Dlocalhost%3BDATABASE%3DCryptoSignalEngine%3BTrusted_Connection%3Dyes
+TIMEFRAME=60
+TIMEZONE=Asia/Tehran
+SCHEDULE_OFFSET_MINUTES=2
+FETCH_LOOKBACK_CANDLES=300
+INDICATOR_WARMUP_CANDLES=300
+TRADING_FEE_RATE=0.0035
+MAX_RETRIES=3
+RETRY_BACKOFF_SECONDS=2.0
+REQUEST_TIMEOUT=30
+LOG_LEVEL=INFO
+```
+
+### Understanding the database connection
+
+The important part is:
+
+```text
+SERVER=localhost;
+DATABASE=CryptoSignalEngine;
+Trusted_Connection=yes
+```
+
+- `SERVER=localhost`: SQL Server is running on the same machine.
+- `DATABASE=CryptoSignalEngine`: The database we created.
+- `Trusted_Connection=yes`: Uses Windows authentication.
+- `DRIVER={ODBC Driver 17 for SQL Server}`: Specifies the installed ODBC driver.
+
+If you use another server, update the server and database names accordingly.
+
+The connection string is URL-encoded intentionally.
+
+The timezone in our original configuration was `Asia/Tehran`. Change it if the new deployment should use another timezone.
+
+---
