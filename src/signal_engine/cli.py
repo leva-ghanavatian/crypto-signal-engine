@@ -25,6 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument("--sl", type=float, required=True, help="stop loss, percent price move")
     plan.add_argument("--fee", type=float, default=None,
                       help=f"fee per side as a fraction (default {DEFAULT_FEE_RATE}); use your own tier")
+    
     bt = sub.add_parser("backtest", help="replay stored signals on stored candles")
     bt.add_argument("--strategy", default="composite")
     bt.add_argument("--version", default="1")
@@ -81,10 +82,14 @@ def main(argv: list[str] | None = None) -> int:
         split_list = lambda text: tuple(x.strip() for x in text.split(",") if x.strip())
         try:
             params = BacktestParams(
-                timeframe=settings.timeframe, take_profit_pct=args.tp, stop_loss_pct=args.sl,
-                max_hold_candles=args.max_hold, slippage_bps=args.slippage_bps,
+                timeframe=settings.timeframe,
+                take_profit_pct=args.tp,
+                stop_loss_pct=args.sl,
+                max_hold_candles=args.max_hold,
+                slippage_bps=args.slippage_bps,
                 fee_rate=settings.trading_fee_rate if args.fee is None else args.fee,
-                entry_signals=split_list(args.entry), exit_signals=split_list(args.exit_on))
+                entry_signals=split_list(args.entry),
+                exit_signals=split_list(args.exit_on))
             result = BacktestService(CandleRepository(), SignalRepository(), SymbolRepository()).run(
                 NobitexClient.name, args.strategy, args.version, params, split=args.split)
         except ValueError as exc:
