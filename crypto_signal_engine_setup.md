@@ -276,3 +276,108 @@ ACTIRT present: False
 The exact number depends on the contents of `symbols.yaml`.
 
 ---
+
+# 7. Ingest Market Candles
+
+Now that the symbols are seeded, we can fetch their historical market data.
+
+Run:
+
+```powershell
+python -m signal_engine.cli ingest
+```
+
+This stage:
+
+1. Reads active symbols from the database.
+2. Fetches candle data from Nobitex.
+3. Processes the returned market data.
+4. Saves the candles in `raw_candles`.
+
+Our original output:
+
+```text
+ingestion done: 192 ok, 3 failed, 32966 new candles
+```
+
+### Understanding the result
+
+- 192 symbols were processed successfully.
+- 3 symbols failed.
+- 32,966 new candles were stored.
+
+The failed symbols were:
+
+```text
+DAIIRT
+USDCIRT
+USDTIRT
+```
+
+They returned HTTP 403.
+
+### Investigating the HTTP 403 errors
+
+We tested the Nobitex history endpoint directly.
+
+The diagnostic code was:
+
+```powershell
+@'
+import requests
+
+url = "https://apiv2.nobitex.ir/market/udf/history"
+params = {
+    "resolution": "60",
+    "from": 1795063083,
+    "to": 1796143083,
+}
+
+for symbol in ["BTCIRT", "DAIIRT", "USDCIRT", "USDTIRT"]:
+    params["symbol"] = symbol
+    r = requests.get(url, params=params, timeout=30)
+    print(f"\n{symbol}: HTTP {r.status_code}")
+    print(r.text[:500])
+'@ | python -
+```
+
+The results were:
+
+| Symbol | HTTP status |
+|---|---:|
+| BTCIRT | 200 |
+| DAIIRT | 403 |
+| USDCIRT | 403 |
+| USDTIRT | 403 |
+
+We inspected the response and found:
+
+```text
+Server: ArvanCloud
+
+Error 403 | Access Denied
+
+The request has been blocked from your IP or your location!
+
+Error Code: 403
+Server Code: 2027
+Domain: apiv2.nobitex.ir
+```
+
+This indicated an IP/location security restriction imposed by ArvanCloud.
+
+It was not a SQL Server problem.
+
+It was also different from the earlier ACTIRT HTTP 400 error, which explicitly returned:
+
+```json
+{
+    "status": "failed",
+    "code": "InvalidSymbol",
+    "message": "The symbol \"ACTIRT\" is not a valid market pair."
+}
+```
+
+**Important:** Do not automatically remove a symbol just because its API request returns HTTP 403. First inspect the response to understand the actual cause.
+
+---
