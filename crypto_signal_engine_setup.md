@@ -197,3 +197,82 @@ Our output was:
 
 ---
 
+# 6. Seed the Symbols Table
+
+The project maintains its exchange symbols in:
+
+```text
+configs/symbols.yaml
+```
+
+This file contains three groups:
+
+- `active`
+- `caution`
+- `inactive`
+
+The seeding code reads these groups and inserts or updates their records in the database.
+
+Run:
+
+```powershell
+python -m signal_engine.cli seed-symbols
+```
+
+Our original output was:
+
+```text
+seeded 289 symbols
+```
+
+### Important: Seeding uses upserts
+
+Seeding does not automatically delete symbols that are no longer present in the YAML file.
+
+It inserts new symbols and updates existing ones.
+
+For example, if a symbol was previously active but is removed from the YAML file, it may remain in the database.
+
+### Optional: Completely refresh the Nobitex symbols
+
+If you want the database symbols to exactly reflect the current YAML configuration, you can delete the existing Nobitex records first.
+
+In SSMS, execute:
+
+```sql
+USE CryptoSignalEngine;
+
+DELETE FROM symbols
+WHERE exchange = 'nobitex';
+```
+
+Then return to PowerShell:
+
+```powershell
+python -m signal_engine.cli seed-symbols
+```
+
+This removes only Nobitex records from the `symbols` table.
+
+It does not delete candles, indicators, or signals.
+
+**Warning:** Make sure you are connected to the correct database before executing DELETE.
+
+### Verify the active symbols
+
+Run:
+
+```powershell
+python -c "from signal_engine.storage.symbol_repository import SymbolRepository; from signal_engine.storage.database import get_engine; r=SymbolRepository(get_engine()); print('Active:', len(r.get_active('nobitex'))); print('ACTIRT present:', any(s == 'ACTIRT' for s in r.get_active('nobitex')))"
+```
+
+Our output after updating the YAML was:
+
+```text
+Active: 195
+ACTIRT present: False
+```
+
+The exact number depends on the contents of `symbols.yaml`.
+
+---
