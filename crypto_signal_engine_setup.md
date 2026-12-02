@@ -381,3 +381,55 @@ It was also different from the earlier ACTIRT HTTP 400 error, which explicitly r
 **Important:** Do not automatically remove a symbol just because its API request returns HTTP 403. First inspect the response to understand the actual cause.
 
 ---
+
+# 8. Compute Technical Indicators
+
+After ingesting candles, the next stage calculates technical indicators.
+
+The correct CLI command is:
+
+```powershell
+python -m signal_engine.cli compute
+```
+
+Do not use:
+
+```powershell
+python -m signal_engine.cli indicators
+```
+
+The CLI does not have an `indicators` command.
+
+### What happens in this stage?
+
+1. Reads stored candles from `raw_candles`.
+2. Calculates the configured technical indicators.
+3. Saves the calculated values in `indicator_values`.
+
+Our output:
+
+```text
+indicators done: 195 ok, 0 failed, 55690 new rows
+```
+
+This means:
+
+- 195 symbols processed successfully.
+- No symbol failed.
+- 55,690 new indicator rows were generated.
+
+### A warning we encountered
+
+During computation, Pandas printed:
+
+```text
+RuntimeWarning: divide by zero encountered in log10
+```
+
+This means a calculation attempted to compute the base-10 logarithm of zero.
+
+The result can be negative infinity (`-inf`).
+
+The computation completed successfully, but this warning should be investigated later to make sure invalid values do not affect strategy evaluation.
+
+---
