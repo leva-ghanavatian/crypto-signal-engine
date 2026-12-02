@@ -574,3 +574,30 @@ ORDER BY id DESC;
 ```
 
 ---
+
+# 12. Other Available CLI Commands
+
+When we inspected the CLI help, the available commands were:
+
+```text
+seed-symbols
+ingest
+compute
+evaluate
+run
+schedule
+plan
+backtest
+```
+
+To inspect the current CLI commands on another machine:
+
+```powershell
+python -m signal_engine.cli --help
+```
+
+This guide documents the individual database initialization, ingestion, computation, and evaluation stages.
+
+The behavior and configuration of `run`, `schedule`, `plan`, and `backtest` are not covered here.
+
+---
