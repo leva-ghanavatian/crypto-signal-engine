@@ -116,3 +116,32 @@ The connection string is URL-encoded intentionally.
 The timezone in our original configuration was `Asia/Tehran`. Change it if the new deployment should use another timezone.
 
 ---
+
+# 4. Test the Database Connection
+
+Before initializing anything, verify that Python can connect to SQL Server.
+
+Run:
+
+```powershell
+python -c "from signal_engine.storage.database import check_connection; check_connection(); print('Connected to CryptoSignalEngine successfully')"
+```
+
+Expected output:
+
+```text
+Connected to CryptoSignalEngine successfully
+```
+
+If the connection fails, check:
+
+- Is SQL Server running?
+- Does the database exist?
+- Is the database name correct in `.env`?
+- Is the ODBC driver installed?
+- Does your Windows account have database access?
+- Is the `.env` file in the project root?
+
+Do not continue until the connection works.
+
+---
