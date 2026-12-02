@@ -145,3 +145,55 @@ If the connection fails, check:
 Do not continue until the connection works.
 
 ---
+
+# 5. Initialize the Database Tables
+
+At this point, we have an empty SQL Server database.
+
+Now we need to create the tables required by the Python application.
+
+Run:
+
+```powershell
+python -c "from signal_engine.storage.tables import metadata; from signal_engine.storage.database import get_engine; metadata.create_all(get_engine()); print('Tables initialized successfully')"
+```
+
+Expected output:
+
+```text
+Tables initialized successfully
+```
+
+### What does this command do?
+
+- `metadata`: Contains the SQLAlchemy table definitions.
+- `get_engine()`: Returns the database engine.
+- `metadata.create_all()`: Creates the tables defined in the metadata if they do not already exist.
+
+### Verify the tables
+
+Run:
+
+```powershell
+python -c "from sqlalchemy import inspect; from signal_engine.storage.database import get_engine; print(inspect(get_engine()).get_table_names())"
+```
+
+Our output was:
+
+```text
+['indicator_values', 'raw_candles', 'signals', 'symbols']
+```
+
+### The four main tables
+
+| Table | Purpose |
+|---|---|
+| `symbols` | Stores configured exchange symbols |
+| `raw_candles` | Stores raw OHLCV market data |
+| `indicator_values` | Stores calculated technical indicators |
+| `signals` | Stores strategy evaluation results |
+
+**Important:** `metadata.create_all()` creates missing tables. It does not create the SQL Server database itself, and it does not clear existing data.
+
+---
+
