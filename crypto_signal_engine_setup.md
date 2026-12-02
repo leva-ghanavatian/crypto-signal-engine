@@ -510,3 +510,67 @@ This confirms that the strategy evaluation results were successfully stored in t
 It does not mean that trades were executed or that the signals are profitable.
 
 ---
+
+# 11. Complete Command Sequence
+
+For a fresh database, the complete process is:
+
+1. Create the SQL Server database.
+2. Configure `.env`.
+3. Test the database connection.
+4. Initialize the database tables.
+5. Seed the symbols.
+6. Ingest candles.
+7. Compute indicators.
+8. Evaluate strategies.
+9. Inspect the results.
+
+Here are all the main PowerShell commands together.
+
+```powershell
+# 1. Test the database connection
+
+python -c "from signal_engine.storage.database import check_connection; check_connection(); print('Connected to CryptoSignalEngine successfully')"
+
+
+# 2. Initialize the database tables
+
+python -c "from signal_engine.storage.tables import metadata; from signal_engine.storage.database import get_engine; metadata.create_all(get_engine()); print('Tables initialized successfully')"
+
+
+# 3. Verify the tables
+
+python -c "from sqlalchemy import inspect; from signal_engine.storage.database import get_engine; print(inspect(get_engine()).get_table_names())"
+
+
+# 4. Seed symbols
+
+python -m signal_engine.cli seed-symbols
+
+
+# 5. Ingest market candles
+
+python -m signal_engine.cli ingest
+
+
+# 6. Compute technical indicators
+
+python -m signal_engine.cli compute
+
+
+# 7. Evaluate strategies
+
+python -m signal_engine.cli evaluate
+```
+
+Then inspect the signals in SSMS:
+
+```sql
+USE CryptoSignalEngine;
+
+SELECT TOP 10 *
+FROM signals
+ORDER BY id DESC;
+```
+
+---
