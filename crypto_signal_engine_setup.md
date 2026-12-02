@@ -601,3 +601,23 @@ This guide documents the individual database initialization, ingestion, computat
 The behavior and configuration of `run`, `schedule`, `plan`, and `backtest` are not covered here.
 
 ---
+
+# 13. Results from Our Original Run
+
+These are the actual results we obtained on December 1, 2026.
+
+| Stage | Result |
+|---|---:|
+| Symbols seeded | 289 |
+| Active Nobitex symbols | 195 |
+| Candle ingestion successful | 192 |
+| Candle ingestion failed | 3 |
+| New candles | 32,966 |
+| Indicator computation successful | 195 |
+| Indicator computation failed | 0 |
+| New indicator rows | 55,690 |
+| Signal evaluation successful | 195 |
+| Signal evaluation failed | 0 |
+| New signal rows | 52,156 |
+
+---
