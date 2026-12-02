@@ -433,3 +433,34 @@ The result can be negative infinity (`-inf`).
 The computation completed successfully, but this warning should be investigated later to make sure invalid values do not affect strategy evaluation.
 
 ---
+
+# 9. Evaluate Strategies and Generate Signals
+
+Now we can evaluate the calculated indicators against the configured strategies.
+
+Run:
+
+```powershell
+python -m signal_engine.cli evaluate
+```
+
+This stage:
+
+1. Reads calculated indicator values.
+2. Evaluates the configured strategy logic.
+3. Generates trading signals.
+4. Stores the results in the `signals` table.
+
+Our output:
+
+```text
+signals done: 195 ok, 0 failed, 52156 new signals
+```
+
+Results:
+
+- 195 symbols processed.
+- Zero failures.
+- 52,156 new signal records generated.
+
+---
