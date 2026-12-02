@@ -464,3 +464,49 @@ Results:
 - 52,156 new signal records generated.
 
 ---
+
+# 10. Inspect the Generated Signals in SSMS
+
+At this point, we have generated signals and stored them in SQL Server.
+
+Open SSMS and execute:
+
+```sql
+USE CryptoSignalEngine;
+
+SELECT TOP 10 *
+FROM signals
+ORDER BY id DESC;
+```
+
+The query returned 52,156 rows in total in our original run.
+
+The result included these columns:
+
+| Column | Description |
+|---|---|
+| `exchange` | Exchange name |
+| `symbol` | Market symbol |
+| `timeframe` | Candle timeframe |
+| `ts` | Timestamp |
+| `strategy` | Strategy name |
+| `strategy_version` | Strategy version |
+| `signal` | Generated signal |
+| `score` | Strategy score |
+| `details` | Additional indicator-related information |
+
+We observed signal values such as:
+
+```text
+BUY
+SELL
+NEUTRAL
+```
+
+The `details` column contained indicator-related data.
+
+This confirms that the strategy evaluation results were successfully stored in the database.
+
+It does not mean that trades were executed or that the signals are profitable.
+
+---
