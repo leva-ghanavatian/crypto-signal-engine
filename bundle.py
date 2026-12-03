@@ -1,10 +1,12 @@
 import os, pathlib
 
+ROOT = "."
 EXTS = {".py", ".js", ".ts", ".tsx", ".go", ".rs"}
 SKIP = {"node_modules", ".git", "dist", "build", "__pycache__", ".venv"}
+OUT = "all_code.txt"
 
-with open("all_code.txt", "w", encoding="utf-8") as out:
-    for dirpath, dirnames, filenames in os.walk("."):
+with open(OUT, "w", encoding="utf-8") as out:
+    for dirpath, dirnames, filenames in os.walk(ROOT):
         dirnames[:] = [d for d in dirnames if d not in SKIP]
         for name in sorted(filenames):
             p = pathlib.Path(dirpath) / name
