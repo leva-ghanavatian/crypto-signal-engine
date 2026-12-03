@@ -11,6 +11,8 @@ with open("all_code.txt", "w", encoding="utf-8") as out:
             if p.suffix not in EXTS:
                 continue
             out.write(f"\n===== FILE: {p} =====\n")
-            with open(p, encoding="utf-8") as f:
-                out.write(f.read())
+            try:
+                out.write(p.read_text(encoding="utf-8"))
+            except UnicodeDecodeError:
+                continue
             out.write("\n")
