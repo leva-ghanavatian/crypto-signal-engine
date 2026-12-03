@@ -621,3 +621,18 @@ These are the actual results we obtained on December 1, 2026.
 | New signal rows | 52,156 |
 
 ---
+
+# 14. Final Notes
+
+- Always verify the database connection before initializing tables.
+- The SQL Server database must be created manually before running `metadata.create_all()`.
+- Seeding uses upserts and does not automatically remove stale symbols.
+- Use the optional DELETE procedure only when you intentionally want to rebuild the symbols table.
+- Run the pipeline stages in order: seed, ingest, compute, evaluate.
+- Always inspect warnings and errors, even when a stage reports success.
+- HTTP 403 errors may be caused by IP/location restrictions rather than invalid symbols.
+- The `log10` warnings during indicator computation should be investigated.
+- Keep `.env` machine-specific.
+- Never commit credentials or sensitive connection information to a public repository.
+
+**End of runbook.**
