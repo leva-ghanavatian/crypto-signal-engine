@@ -8,7 +8,7 @@ class OversoldStrategy(Strategy):
     Oversold opportunity strategy.
 
     Uses RSI as an eligibility filter, then checks momentum,
-    MACD histogram improvement and volume confirmation.
+    MACD histogram improvement, volume confirmation and trend.
     """
 
     lookback_rows = 1
@@ -21,6 +21,7 @@ class OversoldStrategy(Strategy):
         rsi_max: float = 42.0,
         volume_period: int = 20,
         min_volume_ratio: float = 1.0,
+        min_adx: float = 15.0,
     ) -> None:
         self.name = name
         self.version = version
@@ -29,6 +30,7 @@ class OversoldStrategy(Strategy):
         self.rsi_max = rsi_max
         self.volume_period = volume_period
         self.min_volume_ratio = min_volume_ratio
+        self.min_adx = min_adx
 
     def evaluate(self, indicators: pd.DataFrame) -> pd.DataFrame:
         df = indicators.reset_index(drop=True).copy()
@@ -38,6 +40,7 @@ class OversoldStrategy(Strategy):
             "volume",
             "rsi_14",
             "macd_hist",
+            "adx_14",
             "price_change_1",
         ]
 
@@ -69,7 +72,16 @@ class OversoldStrategy(Strategy):
         volume_ratio = df["volume"] / average_volume
         volume_ok = volume_ratio >= self.min_volume_ratio
 
-        selected = rsi_ok & macd_improving & momentum_ok & volume_ok
+        # ADX trend-strength filter.
+        adx_ok = df["adx_14"] >= self.min_adx
+
+        selected = (
+            rsi_ok
+            & macd_improving
+            & momentum_ok
+            & volume_ok
+            & adx_ok
+        )
 
         out = pd.DataFrame({
             "ts": df.loc[selected, "ts"],
