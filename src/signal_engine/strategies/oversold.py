@@ -95,7 +95,13 @@ class OversoldStrategy(Strategy):
             & ema_ok
         )
 
-        selected = eligible
+        valid = (
+            df[required].notna().all(axis=1)
+            & average_volume.notna()
+            & df["macd_hist"].shift(1).notna()
+        )
+
+        selected = eligible & valid
 
         out = pd.DataFrame({
             "ts": df.loc[selected, "ts"],
