@@ -85,7 +85,8 @@ class OversoldStrategy(Strategy):
         else:
             ema_ok = pd.Series(True, index=df.index)
 
-        selected = (
+        # Every condition must be satisfied.
+        eligible = (
             rsi_ok
             & macd_improving
             & momentum_ok
@@ -93,6 +94,8 @@ class OversoldStrategy(Strategy):
             & adx_ok
             & ema_ok
         )
+
+        selected = eligible
 
         out = pd.DataFrame({
             "ts": df.loc[selected, "ts"],
