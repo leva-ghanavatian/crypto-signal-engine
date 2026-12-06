@@ -7,7 +7,8 @@ class OversoldStrategy(Strategy):
     """
     Oversold opportunity strategy.
 
-    Uses RSI as an eligibility filter.
+    Uses RSI as an eligibility filter, then checks momentum
+    and MACD histogram improvement.
     """
 
     lookback_rows = 1
@@ -31,6 +32,8 @@ class OversoldStrategy(Strategy):
         required = [
             "ts",
             "rsi_14",
+            "macd_hist",
+            "price_change_1",
         ]
 
         missing = [column for column in required if column not in df.columns]
@@ -46,7 +49,13 @@ class OversoldStrategy(Strategy):
             inclusive="both",
         )
 
-        selected = rsi_ok
+        # MACD histogram must be improving.
+        macd_improving = df["macd_hist"] > df["macd_hist"].shift(1)
+
+        # Price momentum must be positive.
+        momentum_ok = df["price_change_1"] > 0
+
+        selected = rsi_ok & macd_improving & momentum_ok
 
         out = pd.DataFrame({
             "ts": df.loc[selected, "ts"],
