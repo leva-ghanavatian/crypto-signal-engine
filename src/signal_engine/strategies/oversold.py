@@ -22,6 +22,7 @@ class OversoldStrategy(Strategy):
         volume_period: int = 20,
         min_volume_ratio: float = 1.0,
         min_adx: float = 15.0,
+        require_above_ema50: bool = True,
     ) -> None:
         self.name = name
         self.version = version
@@ -31,16 +32,19 @@ class OversoldStrategy(Strategy):
         self.volume_period = volume_period
         self.min_volume_ratio = min_volume_ratio
         self.min_adx = min_adx
+        self.require_above_ema50 = require_above_ema50
 
     def evaluate(self, indicators: pd.DataFrame) -> pd.DataFrame:
         df = indicators.reset_index(drop=True).copy()
 
         required = [
             "ts",
+            "close",
             "volume",
             "rsi_14",
             "macd_hist",
             "adx_14",
+            "ema_50",
             "price_change_1",
         ]
 
@@ -75,12 +79,19 @@ class OversoldStrategy(Strategy):
         # ADX trend-strength filter.
         adx_ok = df["adx_14"] >= self.min_adx
 
+        # Optional EMA50 protection.
+        if self.require_above_ema50:
+            ema_ok = df["close"] >= df["ema_50"]
+        else:
+            ema_ok = pd.Series(True, index=df.index)
+
         selected = (
             rsi_ok
             & macd_improving
             & momentum_ok
             & volume_ok
             & adx_ok
+            & ema_ok
         )
 
         out = pd.DataFrame({
