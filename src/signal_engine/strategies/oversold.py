@@ -63,8 +63,12 @@ class OversoldStrategy(Strategy):
             inclusive="both",
         )
 
+        # Cache previous histogram to reuse in both the filter
+        # and the per-signal details payload.
+        previous_macd_hist = df["macd_hist"].shift(1)
+
         # MACD histogram must be improving.
-        macd_improving = df["macd_hist"] > df["macd_hist"].shift(1)
+        macd_improving = df["macd_hist"] > previous_macd_hist
 
         # Price momentum must be positive.
         momentum_ok = df["price_change_1"] > 0
@@ -100,7 +104,7 @@ class OversoldStrategy(Strategy):
         valid = (
             df[required].notna().all(axis=1)
             & average_volume.notna()
-            & df["macd_hist"].shift(1).notna()
+            & previous_macd_hist.notna()
         )
 
         selected = eligible & valid
@@ -117,7 +121,7 @@ class OversoldStrategy(Strategy):
                 "rsi": round(float(df.at[index, "rsi_14"]), 3),
                 "macd_hist": round(float(df.at[index, "macd_hist"]), 8),
                 "previous_macd_hist": round(
-                    float(df["macd_hist"].shift(1).at[index]), 8
+                    float(previous_macd_hist.at[index]), 8
                 ),
                 "price_change_1": round(
                     float(df.at[index, "price_change_1"]), 3
