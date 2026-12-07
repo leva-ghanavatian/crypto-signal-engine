@@ -1,3 +1,4 @@
+
 import json
 
 import pandas as pd
@@ -13,8 +14,6 @@ class OversoldStrategy(Strategy):
     MACD histogram improvement, volume confirmation and trend.
     """
 
-    # One previous row is required to evaluate the MACD histogram
-    # improvement condition.
     lookback_rows = 1
 
     def __init__(
@@ -39,16 +38,6 @@ class OversoldStrategy(Strategy):
         self.require_above_ema50 = require_above_ema50
 
     def evaluate(self, indicators: pd.DataFrame) -> pd.DataFrame:
-        """
-        Evaluate indicator frame and return BUY signals.
-
-        Required indicator columns:
-        ts, close, volume, rsi_14, macd_hist, adx_14,
-        ema_50, price_change_1.
-
-        Emits one row per qualifying bar with columns:
-        ts, signal, score, details.
-        """
         df = indicators.reset_index(drop=True).copy()
 
         required = [
@@ -75,12 +64,8 @@ class OversoldStrategy(Strategy):
             inclusive="both",
         )
 
-        # Cache previous histogram to reuse in both the filter
-        # and the per-signal details payload.
-        previous_macd_hist = df["macd_hist"].shift(1)
-
         # MACD histogram must be improving.
-        macd_improving = df["macd_hist"] > previous_macd_hist
+        macd_improving = df["macd_hist"] > df["macd_hist"].shift(1)
 
         # Price momentum must be positive.
         momentum_ok = df["price_change_1"] > 0
@@ -116,7 +101,7 @@ class OversoldStrategy(Strategy):
         valid = (
             df[required].notna().all(axis=1)
             & average_volume.notna()
-            & previous_macd_hist.notna()
+            & df["macd_hist"].shift(1).notna()
         )
 
         selected = eligible & valid
@@ -133,7 +118,7 @@ class OversoldStrategy(Strategy):
                 "rsi": round(float(df.at[index, "rsi_14"]), 3),
                 "macd_hist": round(float(df.at[index, "macd_hist"]), 8),
                 "previous_macd_hist": round(
-                    float(previous_macd_hist.at[index]), 8
+                    float(df["macd_hist"].shift(1).at[index]), 8
                 ),
                 "price_change_1": round(
                     float(df.at[index, "price_change_1"]), 3
