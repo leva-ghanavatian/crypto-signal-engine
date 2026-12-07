@@ -13,6 +13,8 @@ class OversoldStrategy(Strategy):
     MACD histogram improvement, volume confirmation and trend.
     """
 
+    # One previous row is required to evaluate the MACD histogram
+    # improvement condition.
     lookback_rows = 1
 
     def __init__(
@@ -37,6 +39,16 @@ class OversoldStrategy(Strategy):
         self.require_above_ema50 = require_above_ema50
 
     def evaluate(self, indicators: pd.DataFrame) -> pd.DataFrame:
+        """
+        Evaluate indicator frame and return BUY signals.
+
+        Required indicator columns:
+        ts, close, volume, rsi_14, macd_hist, adx_14,
+        ema_50, price_change_1.
+
+        Emits one row per qualifying bar with columns:
+        ts, signal, score, details.
+        """
         df = indicators.reset_index(drop=True).copy()
 
         required = [
