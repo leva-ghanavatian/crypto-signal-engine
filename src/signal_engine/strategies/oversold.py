@@ -114,14 +114,16 @@ class OversoldStrategy(Strategy):
         details = []
         for index in df.index[selected]:
             details.append({
-                "rsi": float(df.at[index, "rsi_14"]),
-                "macd_hist": float(df.at[index, "macd_hist"]),
-                "previous_macd_hist": float(
-                    df["macd_hist"].shift(1).at[index]
+                "rsi": round(float(df.at[index, "rsi_14"]), 3),
+                "macd_hist": round(float(df.at[index, "macd_hist"]), 8),
+                "previous_macd_hist": round(
+                    float(df["macd_hist"].shift(1).at[index]), 8
                 ),
-                "price_change_1": float(df.at[index, "price_change_1"]),
-                "volume_ratio": float(volume_ratio.at[index]),
-                "adx": float(df.at[index, "adx_14"]),
+                "price_change_1": round(
+                    float(df.at[index, "price_change_1"]), 3
+                ),
+                "volume_ratio": round(float(volume_ratio.at[index]), 3),
+                "adx": round(float(df.at[index, "adx_14"]), 3),
                 "close": float(df.at[index, "close"]),
                 "ema_50": float(df.at[index, "ema_50"]),
             })
