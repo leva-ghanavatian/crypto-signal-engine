@@ -117,6 +117,8 @@ class OversoldStrategy(Strategy):
                 "previous_macd_hist": float(
                     df["macd_hist"].shift(1).at[index]
                 ),
+                "price_change_1": float(df.at[index, "price_change_1"]),
+                "volume_ratio": float(volume_ratio.at[index]),
             })
 
         out["details"] = details
