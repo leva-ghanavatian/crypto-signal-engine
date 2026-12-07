@@ -1,3 +1,5 @@
+import json
+
 import pandas as pd
 
 from signal_engine.strategies.base import Strategy
@@ -124,6 +126,6 @@ class OversoldStrategy(Strategy):
                 "ema_50": float(df.at[index, "ema_50"]),
             })
 
-        out["details"] = details
+        out["details"] = [json.dumps(item) for item in details]
 
         return out.reset_index(drop=True)
