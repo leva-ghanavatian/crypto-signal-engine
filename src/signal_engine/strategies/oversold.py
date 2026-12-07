@@ -119,6 +119,9 @@ class OversoldStrategy(Strategy):
                 ),
                 "price_change_1": float(df.at[index, "price_change_1"]),
                 "volume_ratio": float(volume_ratio.at[index]),
+                "adx": float(df.at[index, "adx_14"]),
+                "close": float(df.at[index, "close"]),
+                "ema_50": float(df.at[index, "ema_50"]),
             })
 
         out["details"] = details
