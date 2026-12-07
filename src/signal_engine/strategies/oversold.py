@@ -109,4 +109,12 @@ class OversoldStrategy(Strategy):
             "score": 1.0,
         })
 
+        details = []
+        for index in df.index[selected]:
+            details.append({
+                "rsi": float(df.at[index, "rsi_14"]),
+            })
+
+        out["details"] = details
+
         return out.reset_index(drop=True)
