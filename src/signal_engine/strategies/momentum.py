@@ -1,0 +1,33 @@
+import numpy as np
+import pandas as pd
+
+from signal_engine.strategies.base import Strategy
+
+
+class MomentumStrategy(Strategy):
+    """
+    Detects building momentum and volume surges.
+
+    Implements the logic from 03_momentum_detection.sql.
+
+    The strategy is bullish-only, just like the original SQL query:
+    it looks for positive momentum confirmed by volume, while avoiding
+    overbought RSI conditions.
+    """
+
+    name = "momentum"
+    version = "1"
+    lookback_rows = 20
+
+    # SQL strategy parameters
+    MIN_MOMENTUM_PCT = 0.50
+    MAX_RSI_ENTRY = 63.00
+    MIN_VOLUME_RATIO = 1.20
+
+    def evaluate(self, indicators: pd.DataFrame) -> pd.DataFrame:
+        df = indicators.sort_values("ts").reset_index(drop=True).copy()
+
+        # No signals emitted yet: strategy logic will be added incrementally.
+        return pd.DataFrame(
+            columns=["ts", "signal", "score", "details"]
+        )
