@@ -52,6 +52,32 @@ class MomentumStrategy(Strategy):
             df["atr_14"] / df["close"].replace(0, np.nan)
         )
 
+        # ---------------------------------------------------------
+        # 3. Determine momentum velocity tier.
+        # Priority matters: the strongest condition is checked first.
+        # ---------------------------------------------------------
+        conditions = [
+            (df["price_change_1"] >= 2.0)
+            & (df["momentum_acceleration"] > 0),
+
+            (df["price_change_1"] >= 1.0)
+            & (df["price_change_2"] > df["price_change_1"]),
+
+            df["price_change_1"] >= 0.5,
+        ]
+
+        tiers = [
+            "EXPLOSIVE_SURGE",
+            "AGGRESSIVE_ACCELERATION",
+            "SUSTAINED_STEADY_MOMENTUM",
+        ]
+
+        df["momentum_velocity_tier"] = np.select(
+            conditions,
+            tiers,
+            default="LATENT_DRIFT",
+        )
+
         # No signals emitted yet: strategy logic will be added incrementally.
         return pd.DataFrame(
             columns=["ts", "signal", "score", "details"]
