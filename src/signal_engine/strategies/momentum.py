@@ -78,6 +78,22 @@ class MomentumStrategy(Strategy):
             default="LATENT_DRIFT",
         )
 
+        # ---------------------------------------------------------
+        # 4. Calculate momentum confidence score (0-100).
+        # These weights reproduce the original SQL scoring logic.
+        # ---------------------------------------------------------
+
+        # Short-term velocity score
+        velocity_score = np.select(
+            [
+                df["momentum_velocity_tier"] == "EXPLOSIVE_SURGE",
+                df["momentum_velocity_tier"] == "AGGRESSIVE_ACCELERATION",
+                df["momentum_velocity_tier"] == "SUSTAINED_STEADY_MOMENTUM",
+            ],
+            [40, 30, 15],
+            default=0,
+        )
+
         # No signals emitted yet: strategy logic will be added incrementally.
         return pd.DataFrame(
             columns=["ts", "signal", "score", "details"]
