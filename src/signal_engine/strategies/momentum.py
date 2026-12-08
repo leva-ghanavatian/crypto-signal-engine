@@ -42,6 +42,16 @@ class MomentumStrategy(Strategy):
             df["volume"] / volume_sma_20.replace(0, np.nan)
         )
 
+        # ---------------------------------------------------------
+        # 2. Calculate relative ATR.
+        # The existing project stores absolute ATR (atr_14),
+        # while the SQL query uses normalized ATRr_14.
+        # We normalize it by closing price.
+        # ---------------------------------------------------------
+        df["relative_atr_14"] = (
+            df["atr_14"] / df["close"].replace(0, np.nan)
+        )
+
         # No signals emitted yet: strategy logic will be added incrementally.
         return pd.DataFrame(
             columns=["ts", "signal", "score", "details"]
