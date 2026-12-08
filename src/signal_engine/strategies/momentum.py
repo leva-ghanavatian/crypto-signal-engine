@@ -104,6 +104,16 @@ class MomentumStrategy(Strategy):
             default=5,
         )
 
+        # MACD histogram confirmation
+        macd_score = np.where(df["macd_hist"] > 0, 15, 0)
+
+        # Relative volatility expansion
+        atr_score = np.where(
+            df["relative_atr_14"] > 0.02,
+            10,
+            0,
+        )
+
         # No signals emitted yet: strategy logic will be added incrementally.
         return pd.DataFrame(
             columns=["ts", "signal", "score", "details"]
