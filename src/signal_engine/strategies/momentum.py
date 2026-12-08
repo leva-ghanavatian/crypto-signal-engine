@@ -114,6 +114,13 @@ class MomentumStrategy(Strategy):
             0,
         )
 
+        df["momentum_confidence_score"] = (
+            velocity_score
+            + volume_score
+            + macd_score
+            + atr_score
+        )
+
         # No signals emitted yet: strategy logic will be added incrementally.
         return pd.DataFrame(
             columns=["ts", "signal", "score", "details"]
