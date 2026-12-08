@@ -94,6 +94,16 @@ class MomentumStrategy(Strategy):
             default=0,
         )
 
+        # Volume confirmation score
+        volume_score = np.select(
+            [
+                df["real_volume_ratio"] >= 1.80,
+                df["real_volume_ratio"] >= 1.30,
+            ],
+            [35, 20],
+            default=5,
+        )
+
         # No signals emitted yet: strategy logic will be added incrementally.
         return pd.DataFrame(
             columns=["ts", "signal", "score", "details"]
