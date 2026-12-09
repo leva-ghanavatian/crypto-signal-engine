@@ -121,7 +121,28 @@ class MomentumStrategy(Strategy):
             + atr_score
         )
 
-        # No signals emitted yet: strategy logic will be added incrementally.
-        return pd.DataFrame(
-            columns=["ts", "signal", "score", "details"]
+        # ---------------------------------------------------------
+        # 5. Apply the original SQL operational filters.
+        # All three conditions must be satisfied.
+        # ---------------------------------------------------------
+        eligible = (
+            (df["price_change_1"] >= self.MIN_MOMENTUM_PCT)
+            & (df["real_volume_ratio"] >= self.MIN_VOLUME_RATIO)
+            & (df["rsi_14"] <= self.MAX_RSI_ENTRY)
         )
+
+        candidates = df.loc[eligible].copy()
+
+        if candidates.empty:
+            return pd.DataFrame(
+                columns=["ts", "signal", "score", "details"]
+            )
+
+        # Placeholder output columns; refined in subsequent commits.
+        candidates["signal"] = "NEUTRAL"
+        candidates["score"] = 0.0
+        candidates["details"] = ""
+
+        return candidates[
+            ["ts", "signal", "score", "details"]
+        ].reset_index(drop=True)
