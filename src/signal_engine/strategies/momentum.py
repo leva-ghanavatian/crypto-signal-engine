@@ -156,6 +156,15 @@ class MomentumStrategy(Strategy):
             default="NEUTRAL",
         )
 
+        candidates["tactical_execution_route"] = np.select(
+            [high_velocity, watch_list],
+            [
+                "TRIGGER_MARKET_BUY (HIGH_VELOCITY_BREAKOUT)",
+                "ADD_TO_MOMENTUM_WATCH_LIST",
+            ],
+            default="MONITOR_POSTURE",
+        )
+
         # Placeholder output columns; refined in subsequent commits.
         candidates["score"] = 0.0
         candidates["details"] = ""
