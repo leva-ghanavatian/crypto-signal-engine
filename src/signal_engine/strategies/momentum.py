@@ -171,6 +171,23 @@ class MomentumStrategy(Strategy):
             candidates["momentum_confidence_score"] / 100.0
         )
 
+        # ---------------------------------------------------------
+        # 7. Preserve the important metrics in signal details.
+        # ---------------------------------------------------------
+        detail_columns = [
+            "momentum_confidence_score",
+            "momentum_velocity_tier",
+            "tactical_execution_route",
+            "price_change_1",
+            "price_change_2",
+            "price_change_3",
+            "momentum_acceleration",
+            "real_volume_ratio",
+            "relative_atr_14",
+            "rsi_14",
+            "macd_hist",
+        ]
+
         # Placeholder output column; filled in subsequent commits.
         candidates["details"] = ""
 
