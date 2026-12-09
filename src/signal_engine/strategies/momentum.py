@@ -138,6 +138,18 @@ class MomentumStrategy(Strategy):
                 columns=["ts", "signal", "score", "details"]
             )
 
+        # ---------------------------------------------------------
+        # 6. Determine the tactical execution route.
+        # ---------------------------------------------------------
+        high_velocity = (
+            (candidates["momentum_confidence_score"] >= 75)
+            & (candidates["rsi_14"] <= 58.0)
+        )
+
+        watch_list = (
+            candidates["momentum_confidence_score"] >= 55
+        )
+
         # Placeholder output columns; refined in subsequent commits.
         candidates["signal"] = "NEUTRAL"
         candidates["score"] = 0.0
