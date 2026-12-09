@@ -201,8 +201,10 @@ class MomentumStrategy(Strategy):
 
             return json.dumps(details, allow_nan=False)
 
-        # Placeholder output column; wired in the next commit.
-        candidates["details"] = ""
+        candidates["details"] = candidates.apply(
+            make_details,
+            axis=1,
+        )
 
         return candidates[
             ["ts", "signal", "score", "details"]
