@@ -150,8 +150,13 @@ class MomentumStrategy(Strategy):
             candidates["momentum_confidence_score"] >= 55
         )
 
+        candidates["signal"] = np.select(
+            [high_velocity, watch_list],
+            ["STRONG_BUY", "BUY"],
+            default="NEUTRAL",
+        )
+
         # Placeholder output columns; refined in subsequent commits.
-        candidates["signal"] = "NEUTRAL"
         candidates["score"] = 0.0
         candidates["details"] = ""
 
