@@ -165,8 +165,13 @@ class MomentumStrategy(Strategy):
             default="MONITOR_POSTURE",
         )
 
-        # Placeholder output columns; refined in subsequent commits.
-        candidates["score"] = 0.0
+        # Convert the original 0-100 confidence score to 0-1,
+        # matching the Strategy interface.
+        candidates["score"] = (
+            candidates["momentum_confidence_score"] / 100.0
+        )
+
+        # Placeholder output column; filled in subsequent commits.
         candidates["details"] = ""
 
         return candidates[
