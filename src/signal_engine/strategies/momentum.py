@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pandas as pd
 
@@ -188,7 +190,18 @@ class MomentumStrategy(Strategy):
             "macd_hist",
         ]
 
-        # Placeholder output column; filled in subsequent commits.
+        def make_details(row: pd.Series) -> str:
+            details = {}
+
+            for column in detail_columns:
+                value = row[column]
+
+                if pd.notna(value):
+                    details[column] = value
+
+            return json.dumps(details, allow_nan=False)
+
+        # Placeholder output column; wired in the next commit.
         candidates["details"] = ""
 
         return candidates[
