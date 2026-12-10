@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 
 from signal_engine.strategies.base import Strategy
@@ -41,5 +42,19 @@ class MacdAnalysisStrategy(Strategy):
         df["prev_macd"] = df["macd"].shift(1)
         df["prev_signal"] = df["macd_signal"].shift(1)
         df["prev_histogram"] = df["macd_hist"].shift(1)
+
+        # Actual volume SMA (20 previous candles)
+        df["volume_sma_20"] = (
+            df["volume"]
+            .rolling(window=20, min_periods=1)
+            .mean()
+            .shift(1)
+        )
+
+        df["real_volume_ratio"] = np.where(
+            df["volume_sma_20"] > 0,
+            df["volume"] / df["volume_sma_20"],
+            0.0,
+        )
 
         return pd.DataFrame(columns=output_columns)
