@@ -20,4 +20,21 @@ class MacdAnalysisStrategy(Strategy):
         if df.empty:
             return pd.DataFrame(columns=output_columns)
 
+        required = [
+            "ts",
+            "close",
+            "price_change_1",
+            "rsi_14",
+            "volume",
+            "macd",
+            "macd_signal",
+            "macd_hist",
+        ]
+
+        missing = [col for col in required if col not in df.columns]
+        if missing:
+            raise ValueError(
+                f"Missing columns for MACD analysis: {missing}"
+            )
+
         return pd.DataFrame(columns=output_columns)
