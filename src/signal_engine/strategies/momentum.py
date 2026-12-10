@@ -197,6 +197,9 @@ class MomentumStrategy(Strategy):
                 value = row[column]
 
                 if pd.notna(value):
+                    if isinstance(value, np.generic):
+                        value = value.item()
+
                     details[column] = value
 
             return json.dumps(details, allow_nan=False)
