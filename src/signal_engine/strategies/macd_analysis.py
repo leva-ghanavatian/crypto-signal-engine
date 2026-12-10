@@ -37,4 +37,9 @@ class MacdAnalysisStrategy(Strategy):
                 f"Missing columns for MACD analysis: {missing}"
             )
 
+        # Previous MACD values
+        df["prev_macd"] = df["macd"].shift(1)
+        df["prev_signal"] = df["macd_signal"].shift(1)
+        df["prev_histogram"] = df["macd_hist"].shift(1)
+
         return pd.DataFrame(columns=output_columns)
