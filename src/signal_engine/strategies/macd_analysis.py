@@ -13,4 +13,11 @@ class MacdAnalysisStrategy(Strategy):
     MIN_VOLUME_RATIO = 0.85
 
     def evaluate(self, indicators: pd.DataFrame) -> pd.DataFrame:
-        return pd.DataFrame(columns=["ts", "signal", "score", "details"])
+        df = indicators.reset_index(drop=True).copy()
+
+        output_columns = ["ts", "signal", "score", "details"]
+
+        if df.empty:
+            return pd.DataFrame(columns=output_columns)
+
+        return pd.DataFrame(columns=output_columns)
