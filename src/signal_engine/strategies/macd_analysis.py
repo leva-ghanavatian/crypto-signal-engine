@@ -153,4 +153,27 @@ class MacdAnalysisStrategy(Strategy):
             + volume_score
         )
 
+        df["confirmation_level"] = np.select(
+            [
+                (df["price_change_1"] > 1.5)
+                & (df["macd_hist"] > 0),
+
+                (df["price_change_1"] > 0.5)
+                & (df["macd_hist"] > 0),
+
+                (df["price_change_1"] < -0.5)
+                & (df["macd_hist"] > 0),
+
+                (df["price_change_1"] > 0.5)
+                & (df["macd_hist"] < 0),
+            ],
+            [
+                "STRONG_CONFIRMATION",
+                "WEAK_CONFIRMATION",
+                "BULLISH_DIVERGENCE_WARNING",
+                "BEARISH_DIVERGENCE_WARNING",
+            ],
+            default="NEEDS_CONFIRMATION",
+        )
+
         return pd.DataFrame(columns=output_columns)
