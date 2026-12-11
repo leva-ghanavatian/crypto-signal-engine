@@ -106,4 +106,13 @@ class MacdAnalysisStrategy(Strategy):
             default="SIDEWAYS",
         )
 
+        df["histogram_trend"] = np.select(
+            [
+                df["macd_hist"] > df["prev_histogram"],
+                df["macd_hist"] < df["prev_histogram"],
+            ],
+            ["STRENGTHENING", "WEAKENING"],
+            default="STABLE",
+        )
+
         return pd.DataFrame(columns=output_columns)
