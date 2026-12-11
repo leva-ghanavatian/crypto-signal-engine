@@ -115,4 +115,14 @@ class MacdAnalysisStrategy(Strategy):
             default="STABLE",
         )
 
+        # Structural core
+        structural_score = np.select(
+            [
+                bullish_cross,
+                bullish_territory,
+            ],
+            [50, 25],
+            default=10,
+        )
+
         return pd.DataFrame(columns=output_columns)
