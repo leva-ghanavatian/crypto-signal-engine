@@ -140,4 +140,17 @@ class MacdAnalysisStrategy(Strategy):
             default=0,
         )
 
+        # Volume contribution
+        volume_score = (
+            (df["volume_sma_20"] > 0)
+            & (df["real_volume_ratio"] >= 1.5)
+        ).astype(int) * 10
+
+        df["signal_strength"] = (
+            structural_score
+            + centerline_premium
+            + momentum_score
+            + volume_score
+        )
+
         return pd.DataFrame(columns=output_columns)
