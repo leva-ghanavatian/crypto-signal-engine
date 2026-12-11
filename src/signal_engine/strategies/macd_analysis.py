@@ -79,4 +79,20 @@ class MacdAnalysisStrategy(Strategy):
             & (df["macd_hist"] < 0)
         )
 
+        df["macd_signal_type"] = np.select(
+            [
+                bullish_cross,
+                bearish_cross,
+                bullish_territory,
+                bearish_territory,
+            ],
+            [
+                "BULLISH_CROSSOVER",
+                "BEARISH_CROSSOVER",
+                "BULLISH_TERRITORY",
+                "BEARISH_TERRITORY",
+            ],
+            default="NEUTRAL",
+        )
+
         return pd.DataFrame(columns=output_columns)
