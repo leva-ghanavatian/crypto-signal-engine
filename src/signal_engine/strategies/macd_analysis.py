@@ -57,4 +57,15 @@ class MacdAnalysisStrategy(Strategy):
             0.0,
         )
 
+        # MACD crossovers
+        bullish_cross = (
+            (df["prev_macd"] <= df["prev_signal"])
+            & (df["macd"] > df["macd_signal"])
+        )
+
+        bearish_cross = (
+            (df["prev_macd"] >= df["prev_signal"])
+            & (df["macd"] < df["macd_signal"])
+        )
+
         return pd.DataFrame(columns=output_columns)
