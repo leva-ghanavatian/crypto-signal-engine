@@ -125,4 +125,19 @@ class MacdAnalysisStrategy(Strategy):
             default=10,
         )
 
+        # Extra premium for bullish crossover below zero
+        centerline_premium = (
+            bullish_cross & (df["macd"] < 0)
+        ).astype(int) * 20
+
+        # Momentum contribution
+        momentum_score = np.select(
+            [
+                df["price_change_1"] > 1.5,
+                df["price_change_1"] > 0.5,
+            ],
+            [20, 10],
+            default=0,
+        )
+
         return pd.DataFrame(columns=output_columns)
