@@ -95,4 +95,15 @@ class MacdAnalysisStrategy(Strategy):
             default="NEUTRAL",
         )
 
+        df["predicted_direction"] = np.select(
+            [
+                bullish_cross,
+                bearish_cross,
+                df["macd"] > df["macd_signal"],
+                df["macd"] < df["macd_signal"],
+            ],
+            ["UP", "DOWN", "UP", "DOWN"],
+            default="SIDEWAYS",
+        )
+
         return pd.DataFrame(columns=output_columns)
