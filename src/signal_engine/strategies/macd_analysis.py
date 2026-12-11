@@ -68,4 +68,15 @@ class MacdAnalysisStrategy(Strategy):
             & (df["macd"] < df["macd_signal"])
         )
 
+        # MACD territories
+        bullish_territory = (
+            (df["macd"] > df["macd_signal"])
+            & (df["macd_hist"] > 0)
+        )
+
+        bearish_territory = (
+            (df["macd"] < df["macd_signal"])
+            & (df["macd_hist"] < 0)
+        )
+
         return pd.DataFrame(columns=output_columns)
