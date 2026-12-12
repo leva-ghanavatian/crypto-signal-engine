@@ -185,4 +185,7 @@ class MacdAnalysisStrategy(Strategy):
 
         result = df.loc[eligible].copy()
 
+        if result.empty:
+            return pd.DataFrame(columns=output_columns)
+
         return pd.DataFrame(columns=output_columns)
