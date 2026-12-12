@@ -2,7 +2,11 @@ import yaml
 
 from signal_engine.config.settings import PROJECT_ROOT
 from signal_engine.strategies.base import Strategy
-from signal_engine.strategies.composite import CompositeStrategy, Thresholds
+
+from signal_engine.strategies.composite import (
+    CompositeStrategy,
+    Thresholds,
+)
 
 
 def load_strategies(path=PROJECT_ROOT / "configs" / "strategies.yaml") -> list[Strategy]:
