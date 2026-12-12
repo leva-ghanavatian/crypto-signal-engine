@@ -176,4 +176,13 @@ class MacdAnalysisStrategy(Strategy):
             default="NEEDS_CONFIRMATION",
         )
 
+        # SQL eligibility filters
+        eligible = (
+            (df["price_change_1"] >= self.MIN_MOMENTUM)
+            & (df["rsi_14"] <= self.MAX_RSI)
+            & (df["real_volume_ratio"] >= self.MIN_VOLUME_RATIO)
+        )
+
+        result = df.loc[eligible].copy()
+
         return pd.DataFrame(columns=output_columns)
