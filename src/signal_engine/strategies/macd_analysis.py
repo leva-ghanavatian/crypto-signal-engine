@@ -188,4 +188,8 @@ class MacdAnalysisStrategy(Strategy):
         if result.empty:
             return pd.DataFrame(columns=output_columns)
 
+        result["score"] = (
+            result["signal_strength"] / 100.0
+        ).clip(0.0, 1.0)
+
         return pd.DataFrame(columns=output_columns)
