@@ -8,6 +8,26 @@ from signal_engine.strategies.composite import (
     Thresholds,
 )
 
+from signal_engine.strategies.bb_squeeze_duration import (
+    BollingerSqueezeDurationStrategy,
+)
+from signal_engine.strategies.bollinger import BollingerStrategy
+from signal_engine.strategies.divergence_detection import (
+    DivergenceDetectionStrategy,
+)
+from signal_engine.strategies.high_gain_scanner import (
+    HighGainScannerStrategy,
+)
+from signal_engine.strategies.macd_analysis import MacdAnalysisStrategy
+from signal_engine.strategies.macd_crossover_quality import (
+    MACDCrossoverQualityStrategy,
+)
+from signal_engine.strategies.master_signal_aggregator import (
+    MasterSignalAggregatorStrategy,
+)
+from signal_engine.strategies.momentum import MomentumStrategy
+from signal_engine.strategies.oversold import OversoldStrategy
+
 
 def load_strategies(path=PROJECT_ROOT / "configs" / "strategies.yaml") -> list[Strategy]:
     cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
