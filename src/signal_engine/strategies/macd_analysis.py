@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pandas as pd
 
@@ -191,5 +193,25 @@ class MacdAnalysisStrategy(Strategy):
         result["score"] = (
             result["signal_strength"] / 100.0
         ).clip(0.0, 1.0)
+
+        result["details"] = result.apply(
+            lambda row: json.dumps(
+                {
+                    "macd_signal": row["macd_signal_type"],
+                    "predicted_direction": row["predicted_direction"],
+                    "confirmation_level": row["confirmation_level"],
+                    "histogram_trend": row["histogram_trend"],
+                    "momentum_1h_pct": row["price_change_1"],
+                    "rsi": row["rsi_14"],
+                    "volume_ratio": row["real_volume_ratio"],
+                    "macd_line": row["macd"],
+                    "signal_line": row["macd_signal"],
+                    "histogram": row["macd_hist"],
+                    "signal_strength": int(row["signal_strength"]),
+                },
+                default=str,
+            ),
+            axis=1,
+        )
 
         return pd.DataFrame(columns=output_columns)
