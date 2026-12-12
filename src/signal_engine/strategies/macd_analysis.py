@@ -1,3 +1,4 @@
+
 import json
 
 import numpy as np
@@ -40,12 +41,19 @@ class MacdAnalysisStrategy(Strategy):
                 f"Missing columns for MACD analysis: {missing}"
             )
 
-        # Previous MACD values
+        # --------------------------------------------------
+        # 1. Previous MACD values
+        # --------------------------------------------------
+
         df["prev_macd"] = df["macd"].shift(1)
         df["prev_signal"] = df["macd_signal"].shift(1)
         df["prev_histogram"] = df["macd_hist"].shift(1)
 
-        # Actual volume SMA (20 previous candles)
+        # --------------------------------------------------
+        # 2. Actual volume SMA (20 previous candles)
+        # Current candle is excluded, as in the SQL query.
+        # --------------------------------------------------
+
         df["volume_sma_20"] = (
             df["volume"]
             .rolling(window=20, min_periods=1)
@@ -59,7 +67,10 @@ class MacdAnalysisStrategy(Strategy):
             0.0,
         )
 
-        # MACD crossovers
+        # --------------------------------------------------
+        # 3. MACD structural classification
+        # --------------------------------------------------
+
         bullish_cross = (
             (df["prev_macd"] <= df["prev_signal"])
             & (df["macd"] > df["macd_signal"])
@@ -70,7 +81,6 @@ class MacdAnalysisStrategy(Strategy):
             & (df["macd"] < df["macd_signal"])
         )
 
-        # MACD territories
         bullish_territory = (
             (df["macd"] > df["macd_signal"])
             & (df["macd_hist"] > 0)
@@ -97,6 +107,10 @@ class MacdAnalysisStrategy(Strategy):
             default="NEUTRAL",
         )
 
+        # --------------------------------------------------
+        # 4. Predicted direction
+        # --------------------------------------------------
+
         df["predicted_direction"] = np.select(
             [
                 bullish_cross,
@@ -108,6 +122,10 @@ class MacdAnalysisStrategy(Strategy):
             default="SIDEWAYS",
         )
 
+        # --------------------------------------------------
+        # 5. Histogram trend
+        # --------------------------------------------------
+
         df["histogram_trend"] = np.select(
             [
                 df["macd_hist"] > df["prev_histogram"],
@@ -116,6 +134,10 @@ class MacdAnalysisStrategy(Strategy):
             ["STRENGTHENING", "WEAKENING"],
             default="STABLE",
         )
+
+        # --------------------------------------------------
+        # 6. Signal strength calculation (0-100)
+        # --------------------------------------------------
 
         # Structural core
         structural_score = np.select(
@@ -155,6 +177,10 @@ class MacdAnalysisStrategy(Strategy):
             + volume_score
         )
 
+        # --------------------------------------------------
+        # 7. Confirmation level
+        # --------------------------------------------------
+
         df["confirmation_level"] = np.select(
             [
                 (df["price_change_1"] > 1.5)
@@ -178,7 +204,10 @@ class MacdAnalysisStrategy(Strategy):
             default="NEEDS_CONFIRMATION",
         )
 
-        # SQL eligibility filters
+        # --------------------------------------------------
+        # 8. SQL eligibility filters
+        # --------------------------------------------------
+
         eligible = (
             (df["price_change_1"] >= self.MIN_MOMENTUM)
             & (df["rsi_14"] <= self.MAX_RSI)
@@ -189,6 +218,10 @@ class MacdAnalysisStrategy(Strategy):
 
         if result.empty:
             return pd.DataFrame(columns=output_columns)
+
+        # --------------------------------------------------
+        # 9. Build strategy output
+        # --------------------------------------------------
 
         result["score"] = (
             result["signal_strength"] / 100.0
