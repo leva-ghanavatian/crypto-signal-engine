@@ -29,6 +29,20 @@ from signal_engine.strategies.momentum import MomentumStrategy
 from signal_engine.strategies.oversold import OversoldStrategy
 
 
+# All standalone strategies available to the application.
+BUILTIN_STRATEGIES = {
+    "bb_squeeze_duration": BollingerSqueezeDurationStrategy,
+    "bollinger": BollingerStrategy,
+    "divergence_detection": DivergenceDetectionStrategy,
+    "high_gain_scanner": HighGainScannerStrategy,
+    "macd_analysis": MacdAnalysisStrategy,
+    "macd_crossover_quality": MACDCrossoverQualityStrategy,
+    "master_signal_aggregator": MasterSignalAggregatorStrategy,
+    "momentum": MomentumStrategy,
+    "oversold": OversoldStrategy,
+}
+
+
 def load_strategies(path=PROJECT_ROOT / "configs" / "strategies.yaml") -> list[Strategy]:
     cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
     strategies: list[Strategy] = []
