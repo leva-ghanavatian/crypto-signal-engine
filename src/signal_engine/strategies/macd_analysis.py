@@ -214,4 +214,8 @@ class MacdAnalysisStrategy(Strategy):
             axis=1,
         )
 
-        return pd.DataFrame(columns=output_columns)
+        result = result.rename(
+            columns={"macd_signal_type": "signal"}
+        )
+
+        return result[output_columns].reset_index(drop=True)
