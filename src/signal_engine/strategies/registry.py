@@ -89,9 +89,17 @@ def load_strategies(path=PROJECT_ROOT / "configs" / "strategies.yaml") -> list[S
         if kind == "composite":
 
             strategy = CompositeStrategy(
-                name=name, version=str(item["version"]), weights=item["weights"],
-                thresholds=Thresholds(**item.get("thresholds", {})),
-                min_weight_coverage=item.get("min_weight_coverage", 0.8)))
+                name=name,
+                version=str(item["version"]),
+                weights=item["weights"],
+                thresholds=Thresholds(
+                    **item.get("thresholds", {})
+                ),
+                min_weight_coverage=item.get(
+                    "min_weight_coverage",
+                    0.8,
+                ),
+            )
 
         elif kind == "builtin":
 
