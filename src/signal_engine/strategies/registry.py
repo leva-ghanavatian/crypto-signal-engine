@@ -110,6 +110,12 @@ def load_strategies(path=PROJECT_ROOT / "configs" / "strategies.yaml") -> list[S
                 f"Unknown strategy type {kind!r} for {name!r}"
             )
 
+        if strategy.name != name:
+            raise ValueError(
+                f"Configured name {name!r} does not match "
+                f"the strategy's internal name {strategy.name!r}"
+            )
+
         strategies.append(strategy)
         registered_names.add(name)
     return strategies
