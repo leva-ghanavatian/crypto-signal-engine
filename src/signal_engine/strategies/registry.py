@@ -62,7 +62,10 @@ def create_builtin_strategy(name: str) -> Strategy:
     return strategy_class()
 
 
-def load_strategies(path=PROJECT_ROOT / "configs" / "strategies.yaml") -> list[Strategy]:
+def load_strategies(
+    path=PROJECT_ROOT / "configs" / "strategies.yaml",
+) -> list[Strategy]:
+
     cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
 
     if not isinstance(cfg, dict) or not isinstance(cfg.get("strategies"), list):
@@ -118,4 +121,10 @@ def load_strategies(path=PROJECT_ROOT / "configs" / "strategies.yaml") -> list[S
 
         strategies.append(strategy)
         registered_names.add(name)
+
+    if not strategies:
+        raise ValueError(
+            "No enabled strategies found in strategies.yaml"
+        )
+
     return strategies
