@@ -64,6 +64,12 @@ def create_builtin_strategy(name: str) -> Strategy:
 
 def load_strategies(path=PROJECT_ROOT / "configs" / "strategies.yaml") -> list[Strategy]:
     cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
+
+    if not isinstance(cfg, dict) or not isinstance(cfg.get("strategies"), list):
+        raise ValueError(
+            "strategies.yaml must contain a 'strategies' list."
+        )
+
     strategies: list[Strategy] = []
     for item in cfg["strategies"]:
         if item.get("enabled", True) is False:
