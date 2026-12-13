@@ -71,14 +71,26 @@ def load_strategies(path=PROJECT_ROOT / "configs" / "strategies.yaml") -> list[S
         )
 
     strategies: list[Strategy] = []
+    registered_names = set()
+
     for item in cfg["strategies"]:
+
         if item.get("enabled", True) is False:
             continue
+
+        name = item["name"]
         kind = item.get("type", "composite")
+
+        if name in registered_names:
+            raise ValueError(
+                f"Duplicate strategy name in strategies.yaml: {name!r}"
+            )
+
         if kind != "composite":
-            raise ValueError(f"unknown strategy type {kind!r} for {item['name']!r}")
+            raise ValueError(f"unknown strategy type {kind!r} for {name!r}")
         strategies.append(CompositeStrategy(
-            name=item["name"], version=str(item["version"]), weights=item["weights"],
+            name=name, version=str(item["version"]), weights=item["weights"],
             thresholds=Thresholds(**item.get("thresholds", {})),
             min_weight_coverage=item.get("min_weight_coverage", 0.8)))
+        registered_names.add(name)
     return strategies
