@@ -43,6 +43,25 @@ BUILTIN_STRATEGIES = {
 }
 
 
+def create_builtin_strategy(name: str) -> Strategy:
+    strategy_class = BUILTIN_STRATEGIES.get(name)
+
+    if strategy_class is None:
+        raise ValueError(
+            f"Unknown built-in strategy: {name!r}. "
+            f"Available strategies: {sorted(BUILTIN_STRATEGIES)}"
+        )
+
+    # Detect both bullish and bearish divergences.
+    if name == "divergence_detection":
+        return strategy_class(
+            direction="ALL",
+            divergence_class="ALL",
+        )
+
+    return strategy_class()
+
+
 def load_strategies(path=PROJECT_ROOT / "configs" / "strategies.yaml") -> list[Strategy]:
     cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
     strategies: list[Strategy] = []
