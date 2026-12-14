@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 
 from signal_engine.strategies.base import Strategy
@@ -58,6 +59,16 @@ class BollingerStrategy(Strategy):
             "bbl_20_2.0_2.0",
             "BBL_20_2.0_2.0",
             "bb_lower",
+        )
+
+        # --------------------------------------------------
+        # 1. Calculate bandwidth
+        # --------------------------------------------------
+
+        df["bandwidth_pct"] = np.where(
+            bb_middle > 0,
+            (bb_upper - bb_lower) / bb_middle * 100,
+            100.0,
         )
 
         return pd.DataFrame(columns=output_columns)
