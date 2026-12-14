@@ -26,4 +26,15 @@ class BollingerStrategy(Strategy):
         if df.empty:
             return pd.DataFrame(columns=output_columns)
 
+        # Resolve indicator names without depending on capitalization.
+        columns = {str(col).lower(): col for col in df.columns}
+
+        def get_column(*names):
+            for name in names:
+                if name.lower() in columns:
+                    return df[columns[name.lower()]]
+            raise ValueError(
+                f"Missing required indicator column. Expected one of: {names}"
+            )
+
         return pd.DataFrame(columns=output_columns)
