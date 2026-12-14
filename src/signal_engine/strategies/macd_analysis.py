@@ -10,7 +10,7 @@ from signal_engine.strategies.base import Strategy
 class MacdAnalysisStrategy(Strategy):
     name = "macd_analysis"
     version = "1"
-    lookback_rows = 1
+    lookback_rows = 20
 
     MIN_MOMENTUM = 0.50
     MAX_RSI = 65.0
