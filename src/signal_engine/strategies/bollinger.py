@@ -42,4 +42,22 @@ class BollingerStrategy(Strategy):
         rsi = get_column("rsi_14", "rsi", "RSI")
         volume = get_column("volume")
 
+        bb_middle = get_column(
+            "bbm_20_2.0_2.0",
+            "BBM_20_2.0_2.0",
+            "bb_middle",
+        )
+
+        bb_upper = get_column(
+            "bbu_20_2.0_2.0",
+            "BBU_20_2.0_2.0",
+            "bb_upper",
+        )
+
+        bb_lower = get_column(
+            "bbl_20_2.0_2.0",
+            "BBL_20_2.0_2.0",
+            "bb_lower",
+        )
+
         return pd.DataFrame(columns=output_columns)
