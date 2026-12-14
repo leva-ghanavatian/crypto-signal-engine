@@ -1,0 +1,22 @@
+import pandas as pd
+
+from signal_engine.strategies.base import Strategy
+
+
+class BollingerStrategy(Strategy):
+    name = "bollinger"
+    version = "1"
+    lookback_rows = 20
+
+    MAX_BANDWIDTH_SQUEEZE = 8.50
+    MIN_BANDWIDTH_EXPANSION = 0.75
+    MIN_MOMENTUM = 0.50
+    MIN_VOLUME_RATIO = 1.20
+
+    REQUIRE_RISING_MIDDLE = False
+    MIN_MIDDLE_RISE_PCT = 0.15
+    EXCLUDE_OVERBOUGHT = True
+    SIGNAL_MODE = "ALL"
+
+    def evaluate(self, indicators: pd.DataFrame) -> pd.DataFrame:
+        return pd.DataFrame(columns=["ts", "signal", "score", "details"])
