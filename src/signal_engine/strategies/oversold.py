@@ -14,7 +14,7 @@ class OversoldStrategy(Strategy):
     MACD histogram improvement, volume confirmation and trend.
     """
 
-    lookback_rows = 1
+    lookback_rows = 20
 
     def __init__(
         self,
