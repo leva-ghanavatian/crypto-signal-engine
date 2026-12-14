@@ -37,4 +37,9 @@ class BollingerStrategy(Strategy):
                 f"Missing required indicator column. Expected one of: {names}"
             )
 
+        close = get_column("close")
+        momentum = get_column("price_change_1")
+        rsi = get_column("rsi_14", "rsi", "RSI")
+        volume = get_column("volume")
+
         return pd.DataFrame(columns=output_columns)
