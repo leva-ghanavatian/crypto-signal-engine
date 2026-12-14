@@ -79,4 +79,21 @@ class BollingerStrategy(Strategy):
         df["prev_middle_2"] = bb_middle.shift(2)
         df["prev_bandwidth"] = df["bandwidth_pct"].shift(1)
 
+        # --------------------------------------------------
+        # 3. True volume SMA20
+        # Current candle is excluded.
+        # --------------------------------------------------
+
+        df["volume_sma_20"] = (
+            volume.rolling(window=20, min_periods=1)
+            .mean()
+            .shift(1)
+        )
+
+        df["real_volume_ratio"] = np.where(
+            df["volume_sma_20"] > 0,
+            volume / df["volume_sma_20"],
+            0.0,
+        )
+
         return pd.DataFrame(columns=output_columns)
