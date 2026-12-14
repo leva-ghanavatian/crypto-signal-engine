@@ -71,4 +71,12 @@ class BollingerStrategy(Strategy):
             100.0,
         )
 
+        # --------------------------------------------------
+        # 2. Previous candle values
+        # --------------------------------------------------
+
+        df["prev_middle"] = bb_middle.shift(1)
+        df["prev_middle_2"] = bb_middle.shift(2)
+        df["prev_bandwidth"] = df["bandwidth_pct"].shift(1)
+
         return pd.DataFrame(columns=output_columns)
