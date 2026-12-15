@@ -96,4 +96,11 @@ class BollingerStrategy(Strategy):
             0.0,
         )
 
+        # --------------------------------------------------
+        # 4. Tactical metrics
+        # --------------------------------------------------
+
+        df["momentum_1h_pct"] = momentum
+        df["rsi_value"] = rsi
+
         return pd.DataFrame(columns=output_columns)
