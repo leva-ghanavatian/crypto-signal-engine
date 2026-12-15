@@ -107,4 +107,12 @@ class BollingerStrategy(Strategy):
             df["bandwidth_pct"] - df["prev_bandwidth"]
         )
 
+        band_width = bb_upper - bb_lower
+
+        df["bb_position_pct"] = np.where(
+            band_width > 0,
+            (close - bb_lower) / band_width * 100,
+            50.0,
+        )
+
         return pd.DataFrame(columns=output_columns)
