@@ -103,4 +103,8 @@ class BollingerStrategy(Strategy):
         df["momentum_1h_pct"] = momentum
         df["rsi_value"] = rsi
 
+        df["bandwidth_expansion_velocity"] = (
+            df["bandwidth_pct"] - df["prev_bandwidth"]
+        )
+
         return pd.DataFrame(columns=output_columns)
