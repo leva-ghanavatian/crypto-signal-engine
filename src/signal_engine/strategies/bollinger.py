@@ -122,4 +122,22 @@ class BollingerStrategy(Strategy):
             0.0,
         )
 
+        # --------------------------------------------------
+        # 5. Squeeze classification
+        # --------------------------------------------------
+
+        df["squeeze_classification"] = np.select(
+            [
+                df["bandwidth_pct"] < 5.0,
+                df["bandwidth_pct"].between(5.0, 8.5),
+                df["bandwidth_pct"].between(8.5, 12.0),
+            ],
+            [
+                "EXTREME_SQUEEZE",
+                "TIGHT_SQUEEZE",
+                "NORMAL_RANGE",
+            ],
+            default="WIDE_EXPANDED",
+        )
+
         return pd.DataFrame(columns=output_columns)
