@@ -115,4 +115,11 @@ class BollingerStrategy(Strategy):
             50.0,
         )
 
+        df["middle_band_slope_pct"] = np.where(
+            df["prev_middle"] > 0,
+            (bb_middle - df["prev_middle"])
+            / df["prev_middle"] * 100,
+            0.0,
+        )
+
         return pd.DataFrame(columns=output_columns)
