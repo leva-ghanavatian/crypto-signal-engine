@@ -140,4 +140,24 @@ class BollingerStrategy(Strategy):
             default="WIDE_EXPANDED",
         )
 
+        # --------------------------------------------------
+        # 6. Burst direction
+        # --------------------------------------------------
+
+        bullish_burst_active = (
+            (close >= bb_upper)
+            & (
+                df["bandwidth_pct"]
+                > df["prev_bandwidth"] + self.MIN_BANDWIDTH_EXPANSION
+            )
+        )
+
+        bullish_burst_starting = (
+            (close >= bb_upper)
+            & (
+                df["bandwidth_pct"]
+                <= self.MAX_BANDWIDTH_SQUEEZE
+            )
+        )
+
         return pd.DataFrame(columns=output_columns)
