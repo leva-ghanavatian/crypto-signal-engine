@@ -179,4 +179,20 @@ class BollingerStrategy(Strategy):
             )
         )
 
+        df["burst_direction"] = np.select(
+            [
+                bullish_burst_active,
+                bullish_burst_starting,
+                uptrend_starting,
+                bearish_burst_active,
+            ],
+            [
+                "BULLISH_BURST_ACTIVE",
+                "BULLISH_BURST_STARTING",
+                "UPTREND_STARTING",
+                "BEARISH_BURST_ACTIVE",
+            ],
+            default="STABLE_OR_RANGING",
+        )
+
         return pd.DataFrame(columns=output_columns)
