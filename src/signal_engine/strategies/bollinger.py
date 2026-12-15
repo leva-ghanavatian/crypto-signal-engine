@@ -160,4 +160,23 @@ class BollingerStrategy(Strategy):
             )
         )
 
+        uptrend_starting = (
+            (close > bb_middle)
+            & (
+                df["prev_bandwidth"]
+                <= self.MAX_BANDWIDTH_SQUEEZE
+            )
+            & (
+                df["bandwidth_pct"] > df["prev_bandwidth"]
+            )
+        )
+
+        bearish_burst_active = (
+            (close <= bb_lower)
+            & (
+                df["bandwidth_pct"]
+                > df["prev_bandwidth"] + self.MIN_BANDWIDTH_EXPANSION
+            )
+        )
+
         return pd.DataFrame(columns=output_columns)
