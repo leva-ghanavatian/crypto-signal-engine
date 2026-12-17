@@ -70,3 +70,12 @@ def plan_trade(entry_price: float, quantity: float, take_profit_pct: float, stop
         risk_reward_gross=take_profit_pct / stop_loss_pct,
         risk_reward_net=net_profit / net_loss if net_loss > 0 else float("inf"),
     )
+    
+def net_pnl(entry_price: float, quantity: float, price: float, fee_rate: float) -> tuple[float, float]:
+    """Profit/loss if you sold everything at `price`, after BOTH fees.
+
+    Returns (amount, fraction of your total cash outlay), e.g. (12_500.0, 0.021) = +2.1%.
+    """
+    cost = entry_price * quantity * (1 + fee_rate)
+    proceeds = price * quantity * (1 - fee_rate)
+    return proceeds - cost, (proceeds - cost) / cost    
