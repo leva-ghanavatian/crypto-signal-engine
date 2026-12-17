@@ -1,4 +1,3 @@
-
 import json
 
 import numpy as np
@@ -20,7 +19,7 @@ class MomentumStrategy(Strategy):
 
     name = "momentum"
     version = "1"
-    lookback_rows = 20
+    lookback_rows = 21
 
     # SQL strategy parameters
     MIN_MOMENTUM_PCT = 0.50
@@ -28,6 +27,10 @@ class MomentumStrategy(Strategy):
     MIN_VOLUME_RATIO = 1.20
 
     def evaluate(self, indicators: pd.DataFrame) -> pd.DataFrame:
+        output_columns = ["ts", "signal", "score", "details"]
+        if indicators.empty:
+            return pd.DataFrame(columns=output_columns)
+
         df = indicators.sort_values("ts").reset_index(drop=True).copy()
 
         # ---------------------------------------------------------
@@ -137,9 +140,7 @@ class MomentumStrategy(Strategy):
         candidates = df.loc[eligible].copy()
 
         if candidates.empty:
-            return pd.DataFrame(
-                columns=["ts", "signal", "score", "details"]
-            )
+            return pd.DataFrame(columns=output_columns)
 
         # ---------------------------------------------------------
         # 6. Determine the tactical execution route.
@@ -174,6 +175,12 @@ class MomentumStrategy(Strategy):
             candidates["momentum_confidence_score"] / 100.0
         )
 
+        # Keep only actionable signals rather than persisting NEUTRAL rows.
+        actionable = candidates[candidates["signal"] != "NEUTRAL"].copy()
+
+        if actionable.empty:
+            return pd.DataFrame(columns=output_columns)
+
         # ---------------------------------------------------------
         # 7. Preserve the important metrics in signal details.
         # ---------------------------------------------------------
@@ -205,11 +212,9 @@ class MomentumStrategy(Strategy):
 
             return json.dumps(details, allow_nan=False)
 
-        candidates["details"] = candidates.apply(
+        actionable["details"] = actionable.apply(
             make_details,
             axis=1,
         )
 
-        return candidates[
-            ["ts", "signal", "score", "details"]
-        ].reset_index(drop=True)
+        return actionable[output_columns].reset_index(drop=True)
