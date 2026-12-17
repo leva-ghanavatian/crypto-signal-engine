@@ -47,3 +47,14 @@ class SignalRepository:
         with self._engine.connect() as conn:
             df = pd.DataFrame(conn.execute(stmt).all(), columns=["ts", "signal", "score"])
         return df.astype({"ts": "int64", "score": "float64"})
+    
+    def find_since(self, exchange: str, symbol: str, timeframe: int, since_ts: int,
+                   labels: tuple[str, ...]) -> list[dict]:
+        """Stored signals with ts >= since_ts whose label is in `labels`, oldest first."""
+        if not labels:
+            return []
+        stmt = select(t.c.ts, t.c.strategy, t.c.strategy_version, t.c.signal, t.c.score).where(
+            t.c.exchange == exchange, t.c.symbol == symbol, t.c.timeframe == timeframe,
+            t.c.ts >= since_ts, t.c.signal.in_(labels)).order_by(t.c.ts, t.c.strategy)
+        with self._engine.connect() as conn:
+            return [dict(row._mapping) for row in conn.execute(stmt)]
