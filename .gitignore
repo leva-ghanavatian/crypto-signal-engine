@@ -15,6 +15,7 @@ logs/
 
 
 bundle_signal_pipeline.py
+bundle.py
 diag_db.py
 all_code.txt
 signal_pipeline_bundle.txt
