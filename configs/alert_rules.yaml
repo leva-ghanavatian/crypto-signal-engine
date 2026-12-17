@@ -1,0 +1,163 @@
+# Alert rules: used by the notifier AND to generate sql/queries/*.sql
+#   python -m signal_engine.cli sql-queries
+#
+# Lines starting with "# key:" are optional settings: remove "# " to switch one on.
+# Condition forms:  {min: x}  {max: x}  {gt: 0}  {lt: 0}  {eq: x}  {in: [a, b]}  (a bare value means eq)
+# min/max are inclusive. Text keys accept a value or a list.
+#
+# Keys every rule accepts:
+#   enabled, strategy | strategies, exclude_strategies, version, signals, min_score, abs_score,
+#   max_age_candles (freshness cap for the notifier), indicators, details, flags, query
+# query only sets defaults in the generated .sql file; the notifier ignores it.
+
+defaults:
+  min_score: 0.70
+  # max_age_candles: 2
+  # query:
+  #   exchange: nobitex
+  #   timeframe: 60
+  #   symbol: BTCIRT
+  #   from_ts: 1796000000
+  #   to_ts: 1797000000
+  #   max_age_candles: 2
+  #   only_unsent: false
+  #   channel: telegram
+  #   sort_by: time          # time | score | symbol
+  #   sort_dir: DESC         # ASC | DESC
+  #   limit: 100
+  #   offset: 0
+
+rules:
+  - name: oversold_bounce
+    strategy: oversold
+    signals: [OVERSOLD_RECOVERY_BUY]
+    min_score: 0.65
+    # flags: [hist_turning_up]
+    # indicators:
+    #   rsi_14: {max: 30}
+    details:
+      volume_ratio: {min: 1.2}
+      adx: {min: 15}
+      price_change_1: {min: 0.3}
+
+
+  - name: momentum_breakout
+    strategy: momentum
+    signals: [STRONG_BUY]                 # STRONG_BUY | BUY
+    min_score: 0.85
+    details:
+      real_volume_ratio: {min: 1.5}
+      momentum_velocity_tier: [EXPLOSIVE_SURGE, AGGRESSIVE_ACCELERATION]
+      # relative_atr_14: {min: 0.02}
+    indicators:
+      rsi_14: {max: 60.0}
+      price_change_1: {min: 1.0}
+      # momentum_acceleration: {min: 0.0}
+      # macd_hist: {gt: 0}
+
+  - name: bollinger_burst
+    strategy: bollinger
+    signals: [TRIGGER_BUY_EXECUTION]      # TRIGGER_BUY_EXECUTION | TACTICAL_WATCH_LIST
+    min_score: 0.85
+    details:
+      volume_ratio: {min: 1.5}
+      momentum_1h_pct: {min: 1.0}
+      # burst_direction: [BULLISH_BURST_ACTIVE, BULLISH_BURST_STARTING]
+      # squeeze_classification: [EXTREME_SQUEEZE, TIGHT_SQUEEZE]
+      # rsi: {max: 70}
+      # bandwidth_pct: {max: 8.0}
+      # bb_position_pct: {max: 100}
+
+  - name: macd_analysis_bullish
+    strategy: macd_analysis
+    signals: [BULLISH_CROSSOVER]
+    min_score: 0.90
+    # flags: [fresh_hist_cross]
+    details:
+      volume_ratio: {min: 1.2}
+      # confirmation_level: STRONG_CONFIRMATION
+      # histogram_trend: STRENGTHENING    # STRENGTHENING | WEAKENING | STABLE
+    indicators:
+      rsi_14: {max: 62.0}
+      price_change_1: {min: 0.8}
+      # macd: {lt: 0}
+      # macd_hist: {min: 0}
+
+  - name: macd_crossover_quality_alert
+    strategy: macd_crossover_quality
+    signals:
+      - STRONG_VALIDATED_REVERSAL_BUY
+      - HIGH_VELOCITY_TREND_REJECTION_EXIT   # an EXIT signal, but the alert is titled "BUY signal"
+    min_score: 0.75
+    # flags: [fresh_hist_cross]
+    details:
+      crossover_quality_score: {min: 75}
+      real_volume_ratio: {min: 1.5}
+      # crossover_type: BULLISH_CROSSOVER
+    # indicators:
+    #   macd: {lt: 0}
+    #   macd_hist: {min: 0}
+    #   rsi_14: {max: 62.0}
+    #   price_change_1: {min: 0.8}
+
+  - name: high_gain_scanner_alert
+    strategy: high_gain_scanner
+    signals:
+      - URGENT_MARKET_BUY (HIGH_GAIN_BREAKOUT)
+    min_score: 0.90
+    details:
+      volume_ratio: {min: 1.5}
+      momentum_1h_pct: {min: 1.0}
+      volatility_posture: [FRESH_COMPRESSION_BREAKOUT, ACTIVE_COMPRESSION]
+      # acceleration_vector: {min: 0.0}
+      rsi: {max: 42}
+      bandwidth_pct: {max: 8.0}
+      # macd_hist: {gt: 0}
+
+  - name: bb_squeeze_duration_alert
+    strategy: bb_squeeze_duration
+    signals: [POST_SQUEEZE]               # ACTIVE_SQUEEZE | POST_SQUEEZE
+    min_score: 0.85
+    details:
+      squeeze_hours: {min: 24}
+      current_volume_ratio: {min: 1.3}
+      # lifecycle_state: POST_SQUEEZE_WINDOW
+      # min_bandwidth: {max: 5.0}
+      # active_1h_momentum: {min: 0.5}
+      # current_rsi: {max: 70}
+      # current_macd_hist: {gt: 0}
+
+  - name: divergence_alert
+    strategy: divergence_detection
+    signals: [BUY]                        # _format() hardcodes "BUY signal"; spot is long-only
+    min_score: 0.85
+    details:
+      tactical_action: STRONG_BUY_REVERSAL
+      confidence_score: {min: 85}
+      verification_source: BOTH           # RSI + MACD both confirm
+      pivot_distance_hours: {min: 6, max: 18}   # fresh structure, but not same-bar noise
+      volume_ratio: {min: 1.4}
+      # divergence: [REGULAR_BULLISH, HIDDEN_BULLISH]
+
+  - name: master_aggregator_alert
+    strategy: master_signal_aggregator
+    signals: [STRONG_CONVERGENCE_BUY]
+    min_score: 0.9
+    details:
+      hours_ago: {max: 0}
+      master_score: {min: 140}
+      volume_ratio: {min: 1.5}
+      rsi: {max: 40}
+      subsystem_scores.oversold: {min: 1}
+      subsystem_scores.macd: {min: 1}
+      # subsystem_scores.momentum: {min: 1}
+      # subsystem_scores.bollinger: {min: 1}
+      # subsystem_scores.divergence: {min: 1}
+      # active_indicators_count: {min: 3}
+
+  # Defaults for AnyStrategy_signals.sql. Switching this on also SENDS these alerts.
+  # - name: composite_strong_buy
+  #   exclude_strategies: [oversold, momentum, bollinger, macd_analysis, macd_crossover_quality,
+  #                        high_gain_scanner, bb_squeeze_duration, divergence_detection, master_signal_aggregator]
+  #   signals: [STRONG_BUY]
+  #   min_score: 0.70
