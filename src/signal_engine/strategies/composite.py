@@ -34,7 +34,11 @@ class CompositeStrategy(Strategy):
         self.min_weight_coverage = min_weight_coverage
 
     def evaluate(self, indicators: pd.DataFrame) -> pd.DataFrame:
-        df = indicators.reset_index(drop=True)
+        output_columns = ["ts", "signal", "score", "details"]
+        if indicators.empty:
+            return pd.DataFrame(columns=output_columns)
+
+        df = indicators.sort_values("ts").reset_index(drop=True)
         scores = pd.DataFrame({name: RULES[name](df) for name in self.weights})
         w = pd.Series(self.weights)
         present = scores.notna().mul(w, axis=1).sum(axis=1)          # weight that could be evaluated
@@ -47,7 +51,10 @@ class CompositeStrategy(Strategy):
             [score >= t.strong_buy, score >= t.buy, score <= t.strong_sell, score <= t.sell],
             ["STRONG_BUY", "BUY", "STRONG_SELL", "SELL"], default="NEUTRAL")
 
-        out = pd.DataFrame({"ts": df["ts"], "signal": label, "score": score})[valid]
-        out["details"] = scores[valid].round(3).apply(
+        out = pd.DataFrame({"ts": df["ts"], "signal": label, "score": score})[valid & (label != "NEUTRAL")]
+        if out.empty:
+            return pd.DataFrame(columns=output_columns)
+
+        out["details"] = scores.loc[out.index].round(3).apply(
             lambda r: json.dumps({k: v for k, v in r.items() if pd.notna(v)}), axis=1)
-        return out.reset_index(drop=True)
+        return out[output_columns].reset_index(drop=True)
