@@ -1,15 +1,21 @@
+
 strategies:
+
+  # Composite strategy
   - name: composite
     version: "1"
     type: composite
-    enabled: true
-    min_weight_coverage: 0.8        # skip rows where too many indicators are still warming up
-    thresholds:                     # on the signed score (-1 .. +1); calibrate with backtesting
+    enabled: false
+
+    min_weight_coverage: 0.8
+
+    thresholds:
       strong_buy: 0.5
       buy: 0.2
       sell: -0.2
       strong_sell: -0.5
-    weights:                        # same relative weights the old engine used
+
+    weights:
       rsi: 2
       rsi_ema: 1.5
       macd: 2.5
@@ -17,3 +23,63 @@ strategies:
       momentum: 3
       trend: 2
       price_action: 1.5
+
+  # Standalone strategies
+  - name: bb_squeeze_duration
+    version: "1"
+    type: builtin
+    enabled: true
+
+  - name: bollinger
+    version: "1"
+    type: builtin
+    enabled: true
+
+  - name: divergence_detection
+    version: "1"
+    type: builtin
+    enabled: true
+
+  - name: high_gain_scanner
+    version: "1"
+    type: builtin
+    enabled: true
+
+  - name: macd_analysis
+    version: "1"
+    type: builtin
+    enabled: true
+
+  - name: macd_crossover_quality
+    version: "1"
+    type: builtin
+    enabled: true
+
+  - name: master_signal_aggregator
+    version: "1"
+    type: builtin
+    enabled: true
+
+  - name: momentum
+    version: "1"
+    type: builtin
+    enabled: true
+
+  - name: oversold
+    version: "1"
+    type: builtin
+    enabled: true
+    params:
+      rsi_min: 20.0
+      rsi_max: 40.0
+      min_price_change_pct: 0.3
+      require_histogram_improving: true
+      min_volume_ratio: 1.2
+      min_adx: 15.0
+      require_above_ema50: false
+      require_rising_rsi: false
+      require_higher_low: false
+      cooldown_bars: 1
+      volume_period: 20
+      emit_watch: true
+
