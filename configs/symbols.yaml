@@ -38,7 +38,6 @@ active:   # tracked: ingested, indicators computed, signals evaluated (old: cryp
   - COOKIEIRT
   - CRVIRT
   - CVXIRT
-  - DAIIRT
   - DASHIRT
   - DEXEIRT
   - DOGEIRT
@@ -296,3 +295,4 @@ inactive:   # not tracked (old: crypros_deleted, typo and duplicate removed)
   - TONIRT
   - XAIIRT
   - YGGIRT
+  - DAIIRT
