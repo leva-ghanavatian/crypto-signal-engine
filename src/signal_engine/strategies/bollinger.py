@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pandas as pd
 
@@ -7,7 +9,7 @@ from signal_engine.strategies.base import Strategy
 class BollingerStrategy(Strategy):
     name = "bollinger"
     version = "1"
-    lookback_rows = 20
+    lookback_rows = 21
 
     MAX_BANDWIDTH_SQUEEZE = 8.50
     MIN_BANDWIDTH_EXPANSION = 0.75
@@ -20,12 +22,12 @@ class BollingerStrategy(Strategy):
     SIGNAL_MODE = "ALL"
 
     def evaluate(self, indicators: pd.DataFrame) -> pd.DataFrame:
-        df = indicators.reset_index(drop=True).copy()
-
         output_columns = ["ts", "signal", "score", "details"]
 
-        if df.empty:
+        if indicators.empty:
             return pd.DataFrame(columns=output_columns)
+
+        df = indicators.sort_values("ts").reset_index(drop=True).copy()
 
         # Resolve indicator names without depending on capitalization.
         columns = {str(col).lower(): col for col in df.columns}
@@ -195,4 +197,171 @@ class BollingerStrategy(Strategy):
             default="STABLE_OR_RANGING",
         )
 
-        return pd.DataFrame(columns=output_columns)
+        # --------------------------------------------------
+        # 7. Confidence score (0-100)
+        # --------------------------------------------------
+
+        expansion_score = np.select(
+            [
+                df["bandwidth_expansion_velocity"] >= 1.5,
+                df["bandwidth_expansion_velocity"] >= 0.5,
+                df["bandwidth_pct"] <= 6.0,
+            ],
+            [30, 20, 15],
+            default=5,
+        )
+
+        volume_score = np.select(
+            [
+                df["real_volume_ratio"] >= 1.8,
+                df["real_volume_ratio"] >= 1.2,
+            ],
+            [30, 15],
+            default=0,
+        )
+
+        position_score = np.select(
+            [
+                df["bb_position_pct"] >= 95,
+                df["bb_position_pct"] >= 80,
+            ],
+            [20, 10],
+            default=0,
+        )
+
+        slope_score = np.select(
+            [
+                df["middle_band_slope_pct"] >= 0.25,
+                df["middle_band_slope_pct"] > 0.0,
+            ],
+            [20, 10],
+            default=0,
+        )
+
+        df["burst_confidence_score"] = (
+            expansion_score
+            + volume_score
+            + position_score
+            + slope_score
+        )
+
+        # --------------------------------------------------
+        # 8. Tactical execution signal
+        # --------------------------------------------------
+
+        trend_misalignment = (
+            self.REQUIRE_RISING_MIDDLE
+            & (
+                df["middle_band_slope_pct"]
+                < self.MIN_MIDDLE_RISE_PCT
+            )
+        )
+
+        bullish_direction = df["burst_direction"].isin(
+            [
+                "BULLISH_BURST_ACTIVE",
+                "BULLISH_BURST_STARTING",
+                "UPTREND_STARTING",
+            ]
+        )
+
+        df["tactical_execution_signal"] = np.select(
+            [
+                trend_misalignment,
+                bullish_direction
+                & (df["burst_confidence_score"] >= 65),
+                df["burst_direction"].isin(
+                    [
+                        "BULLISH_BURST_ACTIVE",
+                        "BULLISH_BURST_STARTING",
+                    ]
+                ),
+            ],
+            [
+                "FILTERED_OUT (TREND_MISALIGNMENT)",
+                "TRIGGER_BUY_EXECUTION",
+                "TACTICAL_WATCH_LIST",
+            ],
+            default="NO_SIGNAL",
+        )
+
+        # --------------------------------------------------
+        # 9. Operational filters from SQL
+        # --------------------------------------------------
+
+        eligible = (
+            (df["momentum_1h_pct"] >= self.MIN_MOMENTUM)
+            & (
+                df["real_volume_ratio"]
+                >= self.MIN_VOLUME_RATIO
+            )
+        )
+
+        if self.EXCLUDE_OVERBOUGHT:
+            eligible &= df["rsi_value"] <= 68.0
+
+        if self.SIGNAL_MODE == "BUY_ONLY":
+            eligible &= (
+                bullish_direction
+                & (df["burst_confidence_score"] >= 50)
+            )
+
+        elif self.SIGNAL_MODE == "WATCH_ONLY":
+            eligible &= (
+                df["bandwidth_pct"]
+                <= self.MAX_BANDWIDTH_SQUEEZE
+            )
+
+        result = df.loc[eligible].copy()
+
+        if result.empty:
+            return pd.DataFrame(columns=output_columns)
+
+        result["signal"] = result["tactical_execution_signal"]
+        result = result[
+            ~result["signal"].isin(["NO_SIGNAL"])
+            & ~result["signal"].str.startswith("FILTERED_OUT")
+        ]
+
+        if result.empty:
+            return pd.DataFrame(columns=output_columns)
+
+        # --------------------------------------------------
+        # 10. Standard strategy output
+        # --------------------------------------------------
+
+        result["score"] = (
+            result["burst_confidence_score"] / 100.0
+        ).clip(0.0, 1.0)
+
+        result["details"] = result.apply(
+            lambda row: json.dumps(
+                {
+                    "burst_direction": row["burst_direction"],
+                    "squeeze_classification": row[
+                        "squeeze_classification"
+                    ],
+                    "tactical_execution_signal": row[
+                        "tactical_execution_signal"
+                    ],
+                    "confidence_score": int(
+                        row["burst_confidence_score"]
+                    ),
+                    "momentum_1h_pct": row["momentum_1h_pct"],
+                    "volume_ratio": row["real_volume_ratio"],
+                    "bandwidth_pct": row["bandwidth_pct"],
+                    "bandwidth_expansion_velocity": row[
+                        "bandwidth_expansion_velocity"
+                    ],
+                    "bb_position_pct": row["bb_position_pct"],
+                    "middle_band_slope_pct": row[
+                        "middle_band_slope_pct"
+                    ],
+                    "rsi": row["rsi_value"],
+                },
+                default=str,
+            ),
+            axis=1,
+        )
+
+        return result[output_columns].reset_index(drop=True)
