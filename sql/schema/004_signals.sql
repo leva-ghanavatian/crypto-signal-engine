@@ -6,7 +6,7 @@ CREATE TABLE dbo.signals (
     ts               BIGINT        NOT NULL,
     strategy         VARCHAR(64)   NOT NULL,    -- e.g. 'oversold_reversal'
     strategy_version VARCHAR(16)   NOT NULL,
-    signal           VARCHAR(16)   NOT NULL,    -- BUY / SELL / NEUTRAL
+    signal           VARCHAR(64)   NOT NULL,
     score            FLOAT         NOT NULL,    -- signed: -1 (strong sell) .. +1 (strong buy)
     details          NVARCHAR(MAX) NULL,        -- JSON: which conditions fired
     created_at       DATETIME2(0)  NOT NULL CONSTRAINT DF_signals_created DEFAULT SYSUTCDATETIME(),
