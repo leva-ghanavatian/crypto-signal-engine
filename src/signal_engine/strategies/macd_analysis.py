@@ -1,4 +1,3 @@
-
 import json
 
 import numpy as np
@@ -10,19 +9,19 @@ from signal_engine.strategies.base import Strategy
 class MacdAnalysisStrategy(Strategy):
     name = "macd_analysis"
     version = "1"
-    lookback_rows = 20
+    lookback_rows = 21
 
     MIN_MOMENTUM = 0.50
     MAX_RSI = 65.0
     MIN_VOLUME_RATIO = 0.85
 
     def evaluate(self, indicators: pd.DataFrame) -> pd.DataFrame:
-        df = indicators.reset_index(drop=True).copy()
-
         output_columns = ["ts", "signal", "score", "details"]
 
-        if df.empty:
+        if indicators.empty:
             return pd.DataFrame(columns=output_columns)
+
+        df = indicators.sort_values("ts").reset_index(drop=True).copy()
 
         required = [
             "ts",
@@ -56,7 +55,7 @@ class MacdAnalysisStrategy(Strategy):
 
         df["volume_sma_20"] = (
             df["volume"]
-            .rolling(window=20, min_periods=1)
+            .rolling(window=20, min_periods=20)
             .mean()
             .shift(1)
         )
