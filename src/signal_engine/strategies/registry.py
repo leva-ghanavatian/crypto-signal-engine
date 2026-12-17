@@ -1,3 +1,4 @@
+import inspect
 
 import yaml
 
@@ -44,7 +45,11 @@ BUILTIN_STRATEGIES = {
 }
 
 
-def create_builtin_strategy(name: str) -> Strategy:
+def create_builtin_strategy(
+    name: str,
+    params: dict | None = None,
+    version: str | None = None,
+) -> Strategy:
     strategy_class = BUILTIN_STRATEGIES.get(name)
 
     if strategy_class is None:
@@ -53,14 +58,36 @@ def create_builtin_strategy(name: str) -> Strategy:
             f"Available strategies: {sorted(BUILTIN_STRATEGIES)}"
         )
 
-    # Detect both bullish and bearish divergences.
-    if name == "divergence_detection":
-        return strategy_class(
-            direction="ALL",
-            divergence_class="ALL",
-        )
+    kwargs = dict(params or {})
 
-    return strategy_class()
+    # Detect both bullish and bearish divergences by default.
+    if name == "divergence_detection":
+        kwargs.setdefault("direction", "ALL")
+        kwargs.setdefault("divergence_class", "ALL")
+
+    sig = inspect.signature(strategy_class.__init__)
+    if version is not None and "version" in sig.parameters:
+        kwargs.setdefault("version", str(version))
+
+    # Support class-level attribute overrides when a strategy doesn't accept
+    # a parameter in __init__ (e.g. MAX_VOLUME_RATIO / SIGNAL_MODE).
+    class_overrides = {}
+    init_kwargs = {}
+    for key, val in kwargs.items():
+        if key in sig.parameters:
+            init_kwargs[key] = val
+        elif hasattr(strategy_class, key):
+            class_overrides[key] = val
+        else:
+            raise ValueError(
+                f"Unknown parameter {key!r} for built-in strategy {name!r}"
+            )
+
+    instance = strategy_class(**init_kwargs)
+    for attr_name, attr_val in class_overrides.items():
+        setattr(instance, attr_name, attr_val)
+
+    return instance
 
 
 def load_strategies(
@@ -84,6 +111,7 @@ def load_strategies(
 
         name = item["name"]
         kind = item.get("type", "composite")
+        version = str(item["version"]) if "version" in item and item["version"] is not None else None
 
         if name in registered_names:
             raise ValueError(
@@ -107,7 +135,17 @@ def load_strategies(
 
         elif kind == "builtin":
 
-            strategy = create_builtin_strategy(name)
+            raw_params = item.get("params")
+            if raw_params is not None and not isinstance(raw_params, dict):
+                raise ValueError(
+                    f"'params' for strategy {name!r} must be a mapping."
+                )
+
+            strategy = create_builtin_strategy(
+                name=name,
+                params=raw_params,
+                version=version,
+            )
 
         else:
             raise ValueError(
