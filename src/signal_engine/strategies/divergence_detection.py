@@ -17,7 +17,7 @@ class DivergenceDetectionStrategy(Strategy):
     """
 
     name = "divergence_detection"
-    version = "1.0"
+    version = "1"
 
     # Four days of SQL history buffer, plus enough room for pivot confirmation.
     lookback_rows = 128

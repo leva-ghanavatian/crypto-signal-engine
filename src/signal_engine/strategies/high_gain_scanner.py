@@ -7,7 +7,7 @@ from .base import Strategy
 
 class HighGainScannerStrategy(Strategy):
     name = "high_gain_scanner"
-    version = "1.0.0"
+    version = "1"
     lookback_rows = 24
 
     MIN_1H_MOMENTUM = 0.60

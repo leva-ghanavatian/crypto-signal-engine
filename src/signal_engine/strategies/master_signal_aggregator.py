@@ -20,7 +20,7 @@ MODULES = ("momentum", "bollinger", "macd", "oversold", "divergence")
 
 class MasterSignalAggregatorStrategy(Strategy):
     name = "master_signal_aggregator"
-    version = "2"       # v1 scored each candle alone and decayed by distance to the window end
+    version = "1"       # v1 scored each candle alone and decayed by distance to the window end
     lookback_rows = 78
 
     LOOKBACK_HOURS = 6  # how long a module's evidence keeps counting

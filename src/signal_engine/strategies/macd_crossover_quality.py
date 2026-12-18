@@ -7,7 +7,7 @@ from .base import Strategy
 
 class MACDCrossoverQualityStrategy(Strategy):
     name = "macd_crossover_quality"
-    version = "1.0.0"
+    version = "1"
     lookback_rows = 21
 
     MIN_VOLUME_RATIO = 1.20

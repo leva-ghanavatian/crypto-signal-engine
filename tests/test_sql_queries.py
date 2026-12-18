@@ -45,7 +45,7 @@ def test_strategy_without_a_rule_gets_no_filters():
 
 def test_version_is_pinned_to_the_current_strategy_version():
     text = q.render_all([])["MasterAggregator_signals.sql"]
-    assert declared(text, "strategy_version") == "'2'"
+    assert declared(text, "strategy_version") == "'1'"
 
 
 def test_condition_without_a_sql_parameter_is_rejected():
