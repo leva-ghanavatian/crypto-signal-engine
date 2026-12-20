@@ -184,3 +184,42 @@ You can also run the stages separately: `signal-engine ingest`, `signal-engine c
 For a worked Windows/SSMS example with real output, see `crypto_signal_engine_setup.md`.
 
 ---
+
+## 4. Configuration
+
+### 4.1 `.env` settings
+
+`Settings` (pydantic-settings, `src/signal_engine/config/settings.py`) reads `.env` in the project root. Names are case-insensitive; unknown variables are ignored. **`DATABASE_URL` is the only required setting.**
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATABASE_URL` | *required* | SQLAlchemy URL |
+| `NOBITEX_BASE_URL` | `https://apiv2.nobitex.ir` | Exchange API root |
+| `TIMEFRAME` | `60` | Candle size in **minutes** (must divide 60 for the scheduler) |
+| `REQUEST_TIMEOUT` | `30` | Seconds per exchange request |
+| `MAX_RETRIES` | `3` | Attempts per exchange request |
+| `RETRY_BACKOFF_SECONDS` | `2.0` | Base of the exponential backoff (`2.0 × 2^(attempt-1)`) |
+| `FETCH_LOOKBACK_CANDLES` | `300` | History fetched the first time a symbol is ingested |
+| `INDICATOR_WARMUP_CANDLES` | `300` | History re-read before the first new indicator row |
+| `TIMEZONE` | `Asia/Tehran` | Scheduler clock, VWAP day reset, timestamps in messages |
+| `SCHEDULE_OFFSET_MINUTES` | `2` | Delay after a candle closes before the run fires |
+| `TRADING_FEE_RATE` | `0.0035` | Per-side fee fraction (0.35 %); used by trade plans, watcher, backtest. **Set your own tier.** |
+| `LOG_LEVEL` | `INFO` | Logging level |
+| `LOG_DIR` | `<project>/logs` | Rotating log `signal_engine.log` (5 MB × 5 files) plus console |
+| `ALERT_RULES_PATH` | `configs/alert_rules.yaml` | Alert rule file |
+| `TELEGRAM_ENABLED` | `false` | Enable the Telegram channel |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | empty | Required when Telegram is enabled |
+| `TELEGRAM_PROXY` | empty | Optional `http(s)` proxy URL for Telegram requests |
+| `EMAIL_ENABLED` | `false` | Enable the email channel |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `EMAIL_TO` | empty | Required when email is enabled (app password, spaces are stripped) |
+| `SMTP_HOST`, `SMTP_PORT` | `smtp.gmail.com`, `465` | SMTP over SSL |
+| `NOTIFY_MAX_AGE_CANDLES` | `2` | Default freshness cap for rules that do not set one |
+| `NOTIFY_TP_PCT`, `NOTIFY_SL_PCT` | `3.0`, `3.0` | TP/SL percentages shown in signal alerts **and** default for `position-add` |
+| `NOTIFY_SIGNALS`, `NOTIFY_MIN_SCORE`, `NOTIFY_STRATEGIES` | see below | **Legacy fallback only** (used when the rules file does not exist) |
+| `WATCH_ENABLED` | `true` | Run the position watcher in every pipeline run |
+| `WATCH_DIGEST_EVERY_CANDLES` | `1` | Send the full watchlist status every N candles |
+| `WATCH_EXIT_SIGNALS` | `SELL,STRONG_SELL` | Stored signal labels that count as a "sell signal" for open positions |
+| `WATCH_RSI_OVERBOUGHT` | `70.0` | RSI level whose upward cross raises `RSI_OVERBOUGHT` |
+| `WATCH_NEAR_TP_FRACTION` | `0.8` | Raise `NEAR_TP` once price covered this fraction of entry → take-profit |
+
+Legacy defaults: `NOTIFY_SIGNALS=STRONG_BUY,VALIDATED_MASTER_BUY,STRONG_VALIDATED_REVERSAL_BUY,STRONG_CONVERGENCE_BUY,STRONG_BUY_REVERSAL`, `NOTIFY_MIN_SCORE=0.5`, `NOTIFY_STRATEGIES=` (empty = all).
