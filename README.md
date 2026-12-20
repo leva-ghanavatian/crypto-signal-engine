@@ -35,3 +35,14 @@ The design rule everything else follows: **strategies are pure functions of an `
 19. [Gotchas and invariants](#19-gotchas-and-invariants)
 
 ---
+
+## 1. Requirements
+
+- **Python 3.10 or newer** (`pyproject.toml` says `>=3.10`; the suite was last run on 3.12).
+- **SQL Server** with the **Microsoft ODBC Driver for SQL Server** (the sample `.env` uses Driver 17; Driver 18 also works as long as the driver name in `DATABASE_URL` matches what is installed). `pyodbc` is a hard dependency.
+- Internet access to `apiv2.nobitex.ir` (and `api.telegram.org` / `smtp.gmail.com` if alerts are on). Nobitex sits behind ArvanCloud, which can block some IPs or locations (see [Troubleshooting](#18-troubleshooting)).
+- Python dependencies (installed by `pip install -e .`): `pandas`, `numpy`, `pandas-ta`, `requests`, `SQLAlchemy>=2.0`, `pyodbc`, `APScheduler>=3.10,<4`, `pydantic-settings>=2.0`, `PyYAML`. Dev extras: `pytest`, `ruff`.
+
+Other databases: SQLAlchemy Core is used for all engine reads and writes, and `.env.example` shows a PostgreSQL URL. PostgreSQL would additionally need `psycopg` installed (it is not a declared dependency) and the tables created with `metadata.create_all` rather than the T-SQL scripts. The generated query files in `sql/queries/` are T-SQL only. SQLite is used by the tests.
+
+---
