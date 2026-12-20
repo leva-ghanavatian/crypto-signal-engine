@@ -240,3 +240,36 @@ inactive: [WAVESIRT, ...]          # kept in the table, not processed
 - Seeding is an **upsert**. Removing a symbol from the YAML does *not* remove or deactivate it in the database; move it to `inactive` instead (or delete its row by hand, which does not delete its candles, indicators or signals).
 - Only rows with `is_active = 1` are read by the pipeline, the backtester, and `position-add`'s sanity check.
 - Symbol names are Nobitex market pairs, e.g. `BTCIRT`, `1K_SHIBIRT`, `100K_FLOKIIRT`. An invalid pair makes Nobitex answer HTTP 400 `InvalidSymbol`; ingestion records the symbol as failed and carries on.
+
+
+### 4.3 `configs/strategies.yaml`
+
+```yaml
+strategies:
+  - name: composite
+    version: "1"
+    type: composite
+    enabled: false
+    min_weight_coverage: 0.8
+    thresholds: {strong_buy: 0.5, buy: 0.2, sell: -0.2, strong_sell: -0.5}
+    weights: {rsi: 2, rsi_ema: 1.5, macd: 2.5, bollinger: 2, momentum: 3, trend: 2, price_action: 1.5}
+
+  - name: oversold
+    version: "1"
+    type: builtin
+    enabled: true
+    params:                      # passed to OversoldStrategy(...)
+      rsi_min: 20.0
+      rsi_max: 40.0
+```
+
+`load_strategies()` (in `strategies/registry.py`) behaves as follows:
+
+- Entries with `enabled: false` are skipped. A missing `type` defaults to `composite`.
+- `type: composite` builds `CompositeStrategy(name, version, weights, thresholds, min_weight_coverage)`. No Python is needed to add another composite; weights must be positive and every weight key must exist in `strategies/rules.py::RULES`.
+- `type: builtin` looks the name up in `BUILTIN_STRATEGIES` and instantiates it with the optional `params:` mapping. Unknown parameter names raise. A parameter that is not an `__init__` argument but exists as a **class attribute** (for example `MIN_VOLUME_RATIO`, `SIGNAL_MODE`) is applied as an override on the instance.
+- `divergence_detection` is created with `direction="ALL"` and `divergence_class="ALL"` unless you override them in `params`.
+- The configured `name` must equal the strategy's internal `name`. Duplicate names and an empty result raise.
+- **For builtins the YAML `version` is documentation only.** The version stored in `signals.strategy_version` is the strategy class's own `version` attribute. This is visible today: `master_signal_aggregator` is `version: "1"` in the YAML but the class declares `"2"`, and the signals are stored as `2`. For composites the YAML version is the real one.
+
+Only `oversold` has tunable constructor parameters in the shipped config (`rsi_min`, `rsi_max`, `min_price_change_pct`, `require_histogram_improving`, `min_volume_ratio`, `min_adx`, `require_above_ema50`, `require_rising_rsi`, `require_higher_low`, `cooldown_bars`, `volume_period`, `emit_watch`). The other strategies expose their thresholds as class constants.
