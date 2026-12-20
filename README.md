@@ -223,3 +223,20 @@ For a worked Windows/SSMS example with real output, see `crypto_signal_engine_se
 | `WATCH_NEAR_TP_FRACTION` | `0.8` | Raise `NEAR_TP` once price covered this fraction of entry → take-profit |
 
 Legacy defaults: `NOTIFY_SIGNALS=STRONG_BUY,VALIDATED_MASTER_BUY,STRONG_VALIDATED_REVERSAL_BUY,STRONG_CONVERGENCE_BUY,STRONG_BUY_REVERSAL`, `NOTIFY_MIN_SCORE=0.5`, `NOTIFY_STRATEGIES=` (empty = all).
+
+
+### 4.2 `configs/symbols.yaml`
+
+```yaml
+exchange: nobitex
+active:   [BTCIRT, ETHIRT, ...]    # ingested, computed, evaluated
+caution:  [EGLDIRT, ...]           # see warning below
+inactive: [WAVESIRT, ...]          # kept in the table, not processed
+```
+
+`seed-symbols` upserts all three groups (duplicates inside a list are removed) and prints how many symbols it wrote. Facts worth knowing:
+
+- **`caution` symbols are seeded as `is_active = 1` with `note = 'caution'`**, so they *are* processed exactly like `active` ones. The comment in the shipped YAML (“the old code defined this list but never fetched it”) describes the previous implementation; today the only difference is the note. Move a symbol to `inactive` to stop tracking it.
+- Seeding is an **upsert**. Removing a symbol from the YAML does *not* remove or deactivate it in the database; move it to `inactive` instead (or delete its row by hand, which does not delete its candles, indicators or signals).
+- Only rows with `is_active = 1` are read by the pipeline, the backtester, and `position-add`'s sanity check.
+- Symbol names are Nobitex market pairs, e.g. `BTCIRT`, `1K_SHIBIRT`, `100K_FLOKIIRT`. An invalid pair makes Nobitex answer HTTP 400 `InvalidSymbol`; ingestion records the symbol as failed and carries on.
