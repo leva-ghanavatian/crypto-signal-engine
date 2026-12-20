@@ -125,3 +125,62 @@ Other databases: SQLAlchemy Core is used for all engine reads and writes, and `.
 `bundle.py`, `all_code.txt`, `diag_db.py`, `logs/` and `data/` are git-ignored helper/runtime artefacts and are not part of the repository.
 
 ---
+
+## 3. Quick start
+
+### 3.1 Install
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1          # Linux/macOS: source .venv/bin/activate
+pip install -e ".[dev]"
+copy .env.example .env                # then edit it
+```
+
+`pip install -e .` also installs the `signal-engine` console script. Every command below works either as `signal-engine <command>` or `python -m signal_engine.cli <command>`.
+
+### 3.2 Configure `.env`
+
+```env
+DATABASE_URL=mssql+pyodbc:///?odbc_connect=DRIVER%3D%7BODBC+Driver+17+for+SQL+Server%7D%3BSERVER%3Dlocalhost%3BDATABASE%3DCryptoSignalEngine%3BTrusted_Connection%3Dyes
+TIMEFRAME=60
+TIMEZONE=Asia/Tehran
+LOG_LEVEL=INFO
+TELEGRAM_ENABLED=false
+EMAIL_ENABLED=false
+```
+
+The `odbc_connect=` part must be URL-encoded (`DRIVER={ODBC Driver 17 for SQL Server};SERVER=localhost;DATABASE=CryptoSignalEngine;Trusted_Connection=yes`). With SQL authentication use `mssql+pyodbc://user:pass@host/CryptoSignalEngine?driver=ODBC+Driver+17+for+SQL+Server`. Every other setting is optional; see [§4.1](#41-env-settings).
+
+### 3.3 Create the database and the tables
+
+Create an empty database named `CryptoSignalEngine` (SSMS → *Databases* → *New Database*), then check the connection:
+
+```powershell
+python -c "from signal_engine.storage.database import check_connection; check_connection(); print('connected')"
+```
+
+Create the tables. **Use this route** because it creates all eight tables, including `notifications_sent`, which has no DDL file:
+
+```powershell
+python -c "from signal_engine.storage.tables import metadata; from signal_engine.storage.database import get_engine; metadata.create_all(get_engine()); print('tables created')"
+```
+
+`create_all` only creates what is missing and never drops or empties anything. If you prefer the T-SQL files, run `sql/schema/001…004` and `sql_schema_positions.sql` in order, **and** create `notifications_sent` yourself or via `create_all` afterwards (see [§5](#5-database-schema)).
+
+### 3.4 Seed symbols and run
+
+```powershell
+signal-engine seed-symbols     # configs/symbols.yaml -> symbols table
+signal-engine run              # ingest -> compute -> evaluate (-> notify -> watch), once
+signal-engine schedule         # run now, then 2 minutes after every candle close, forever
+signal-engine notify-test      # send a test message to every enabled channel
+```
+
+The first `run` backfills 300 candles per symbol and, because of the warm-up mask (§9.2), stores signals only for roughly the newest 200 of them. Expect it to take a while with ~190 symbols.
+
+You can also run the stages separately: `signal-engine ingest`, `signal-engine compute`, `signal-engine evaluate`.
+
+For a worked Windows/SSMS example with real output, see `crypto_signal_engine_setup.md`.
+
+---
