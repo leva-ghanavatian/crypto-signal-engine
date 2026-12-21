@@ -342,3 +342,41 @@ Numeric operators can be combined (`{min: 6, max: 18}`). `None`, `NaN`, dicts an
 | *(commented out)* `composite_strong_buy` | all except the nine builtins | `STRONG_BUY` | 0.70 | enables the composite feed and the `AnyStrategy_signals.sql` defaults |
 
 ---
+
+## 5. Database schema
+
+The Python definitions in `storage/tables.py` and the DDL in `sql/schema/` describe the same tables. `domain/indicator_columns.py` is the single source of truth for indicator column names; both the SQLAlchemy table and `003_indicator_values.sql` are derived from it, so change all three together.
+
+| Table | DDL file | Repository | Purpose |
+|---|---|---|---|
+| `symbols` | `001_symbols.sql` | `symbol_repository.py` | tracked symbols (`is_active`, `note`) |
+| `raw_candles` | `002_raw_candles.sql` | `candle_repository.py` | OHLCV per closed candle |
+| `indicator_values` | `003_indicator_values.sql` | `indicator_repository.py` | raw copy + 59 indicator columns per candle |
+| `signals` | `004_signals.sql` | `signal_repository.py` | one row per strategy output |
+| `notifications_sent` | **none** (only `tables.py`) | `notification_repository.py` | per-channel dedup of signal alerts |
+| `positions` | `sql_schema_positions.sql` | `position_repository.py` | open/closed spot positions |
+| `position_snapshots` | `sql_schema_positions.sql` | `position_repository.py` | one row per `(position_id, ts)` |
+| `position_alerts` | `sql_schema_positions.sql` | `position_repository.py` | dedup of watcher alerts |
+
+Keys:
+
+- `symbols`: `(exchange, symbol)`
+- `raw_candles`, `indicator_values`: `(exchange, symbol, timeframe, ts)`
+- `signals`: `(exchange, symbol, timeframe, ts, strategy, strategy_version)`, with `CHECK (score BETWEEN -1 AND 1)` in the DDL
+- `notifications_sent`: `(exchange, symbol, timeframe, ts, strategy, strategy_version, channel)` plus `sent_at`
+- `positions`: identity `id`
+- `position_snapshots`: `(position_id, ts)`
+- `position_alerts`: `(position_id, event, ts, channel)` plus `sent_at`
+
+`ts` is always the **candle open time in UTC epoch seconds**. The DDL adds computed `ts_utc` columns on the candle and indicator tables for readable queries.
+
+Differences to be aware of:
+
+- **`notifications_sent` has no DDL file.** Building the database from `sql/schema/` alone leaves the notifier failing on its first run. Create it with `metadata.create_all(get_engine())` (safe to re-run) or write a matching DDL file.
+- The T-SQL DDL stores prices as `DECIMAL(28,10)` while `tables.py` declares `Float`. Both work; the engine reads everything as `float64`.
+- `sql_schema_positions.sql` has no `IF OBJECT_ID … IS NULL` guard, unlike files `001–004`; run it once.
+- `positions` holds the plan (`tp_price`, `sl_price`, `break_even_price`, `expected_net_profit/loss`, `trail_pct`) and the watcher's running state (`highest_price`, `last_ts`, `tp_hit_ts`, `sl_hit_ts`, `trail_hit_ts`), plus the close data (`closed_at`, `close_price`, `close_reason`).
+- `position_snapshots` stores `close_price`, `net_pnl`, `net_pnl_pct` (a fraction, `0.021` = +2.1 %), `rsi_14`, `macd_hist` and a comma-separated `events` string.
+- In `position_alerts`, `position_id = 0` with `event = 'DIGEST'` marks a periodic digest slot (`ts` is the slot number).
+
+---
