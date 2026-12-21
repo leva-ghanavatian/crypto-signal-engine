@@ -431,3 +431,48 @@ IngestionService.ingest_all(timeframe)
 Writes: `raw_candles(exchange, symbol, timeframe, ts, open, high, low, close, volume)`.
 
 ---
+
+## 8. Stage 2 – Compute indicators
+
+**Goal:** an `indicator_values` row for every stored candle.
+
+```
+IndicatorService.compute_all(exchange, timeframe)
+  └── for each active symbol:
+        compute_symbol
+          ├── IndicatorRepository.get_last_ts
+          ├── CandleRepository.load_window(from_ts)
+          ├── indicators/engine.py::compute_indicators(window, tz)
+          └── IndicatorRepository.insert_missing
+```
+
+1. First run: `from_ts = 0`. Otherwise `from_ts = last − INDICATOR_WARMUP_CANDLES × timeframe`. The deliberate re-read lets recursive indicators (EMA, RSI, ATR, MACD) converge before the first new row.
+2. If the window has nothing newer than `last`, the symbol is skipped.
+3. Gaps in the candle series are counted and logged as a warning; indicators simply span the gap.
+4. `compute_indicators` returns exactly `INDICATOR_COLUMNS` in the same row order. The service attaches the raw columns, keeps rows with `ts > last`, and inserts them (NaN → `NULL`).
+5. Per-symbol exceptions are logged and the symbol goes to `report.failed`.
+
+**Properties of `compute_indicators`:**
+
+- **No look-ahead.** The value at row *t* uses only rows ≤ *t*. Ichimoku's chikou span is excluded (`include_chikou=False`) because it is the close shifted into the past.
+- **VWAP resets at local midnight** in `TIMEZONE`, not UTC.
+- `±inf` is replaced by `NaN` so it is stored as `NULL`.
+- `price_change_1/2/3` are **percent** (×100); `momentum_acceleration = price_change_1.diff()`.
+- Warm-up rows have `NaN`/`NULL` indicators; downstream code treats that as "cannot evaluate", never as neutral.
+
+**The 59 indicator columns** (`pandas-ta` parameters in brackets):
+
+| Group | Columns |
+|---|---|
+| Momentum / oscillators (20) | `rsi_14`, `rsi_ema_10`, `stoch_k`, `stoch_d` (14,3,3), `stochrsi_k`, `stochrsi_d` (14,14,3,3), `mfi_14`, `cci_20`, `willr_14`, `ao`, `uo` (7,14,28), `tsi`, `tsi_signal` (13,25), `rvgi`, `rvgi_signal` (14), `bop`, `mom_10`, `roc_2`, `roc_5`, `roc_10` |
+| Trend (14) | `macd`, `macd_signal`, `macd_hist` (12,26,9), `adx_14`, `dmp_14`, `dmn_14`, `chop_14`, `psar_long`, `psar_short`, `psar_reversal`, `ichi_tenkan`, `ichi_kijun`, `ichi_span_a`, `ichi_span_b` (9,26,52) |
+| Moving averages (7) | `ema_10`, `ema_20`, `ema_50`, `sma_10`, `sma_50`, `hma_16`, `vwma_20` |
+| Volatility / bands (9) | `bb_lower`, `bb_middle`, `bb_upper`, `bb_bandwidth`, `bb_percent_b` (20, 2σ), `kc_lower`, `kc_basis`, `kc_upper`, `atr_14` |
+| Volume (5) | `obv`, `ad`, `cmf_20`, `vpt`, `vwap` |
+| Price change (4) | `price_change_1`, `price_change_2`, `price_change_3`, `momentum_acceleration` |
+
+Raw columns copied into the table: `open, high, low, close, volume`. Both groups together are the fields usable in an alert rule's `indicators:` block.
+
+Writes: `indicator_values(exchange, symbol, timeframe, ts, open…volume, <59 indicators>)`.
+
+---
