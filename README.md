@@ -273,3 +273,72 @@ strategies:
 - **For builtins the YAML `version` is documentation only.** The version stored in `signals.strategy_version` is the strategy class's own `version` attribute. This is visible today: `master_signal_aggregator` is `version: "1"` in the YAML but the class declares `"2"`, and the signals are stored as `2`. For composites the YAML version is the real one.
 
 Only `oversold` has tunable constructor parameters in the shipped config (`rsi_min`, `rsi_max`, `min_price_change_pct`, `require_histogram_improving`, `min_volume_ratio`, `min_adx`, `require_above_ema50`, `require_rising_rsi`, `require_higher_low`, `cooldown_bars`, `volume_period`, `emit_watch`). The other strategies expose their thresholds as class constants.
+
+
+### 4.4 `configs/alert_rules.yaml`
+
+This single file decides **what the notifier sends** and **what the generated SQL files default to** (§11), so the two can never drift apart. Keep it valid: `tests/test_alert_rules.py::test_shipped_rules_file_is_valid` loads it in CI.
+
+```yaml
+defaults:
+  min_score: 0.70               # used by every rule that has no min_score
+  # max_age_candles: 2
+  # query: {...}                # defaults for the generated .sql files only
+
+rules:
+  - name: momentum_breakout
+    strategy: momentum            # or: strategies: [a, b]
+    signals: [STRONG_BUY]
+    min_score: 0.85
+    details:                      # keys of signals.details JSON (dotted paths allowed)
+      real_volume_ratio: {min: 1.5}
+      momentum_velocity_tier: [EXPLOSIVE_SURGE, AGGRESSIVE_ACCELERATION]
+    indicators:                   # columns of indicator_values on the signal's candle
+      rsi_14: {max: 60.0}
+      price_change_1: {min: 1.0}
+```
+
+**Keys a rule accepts:** `name` (required, unique), `enabled`, `strategy` | `strategies`, `exclude_strategies`, `version`, `signals`, `min_score`, `abs_score`, `max_age_candles`, `indicators`, `details`, `flags`, `query`. Anything else raises at load time.
+
+**Condition forms** (identical for `indicators` and `details`):
+
+| Form | Meaning |
+|---|---|
+| `{min: x}` / `{max: x}` | `>= x` / `<= x` (inclusive) |
+| `{gt: x}` / `{lt: x}` | strictly greater / smaller |
+| `{eq: x}` or a bare value | exact match (labels or numbers) |
+| `{in: [a, b]}` or a bare list | one of |
+
+Numeric operators can be combined (`{min: 6, max: 18}`). `None`, `NaN`, dicts and lists never satisfy a condition. A missing `details` key counts as `None`, so the condition **fails silently**.
+
+**Where each part is evaluated:**
+
+- `strategies`, `exclude_strategies`, `version`, `signals`, `min_score` and `indicators` become SQL predicates (numeric columns are real columns on an indexed table).
+- `details` is checked **in Python** after the SQL query, because `details` is `NVARCHAR(MAX)` JSON and SQL Server JSON functions are slow and version-sensitive. Invalid JSON fails the rule.
+- `abs_score: true` compares `|score|`; use it for strategies with signed scores (divergence).
+- `flags` are conditions that compare two values and cannot be written as a plain condition:
+  - `fresh_hist_cross`: the MACD histogram went `<= 0` on the previous candle and is `> 0` on the signal candle (SQL, joins the previous candle's `indicator_values` row).
+  - `hist_turning_up`: `details.macd_hist > details.previous_macd_hist` (Python; only meaningful for strategies that write both keys, currently `oversold`).
+- `max_age_candles` is the freshness cap, see §10.3.
+- `query:` only sets defaults inside the generated `.sql` files (`exchange, timeframe, symbol, from_ts, to_ts, max_age_candles, only_unsent, channel, sort_by, sort_dir, limit, offset`). The notifier ignores it.
+
+`parse_rules` is deliberately loud: unknown rule keys, unknown condition keys, unknown flags, unknown indicator columns (checked against the raw + indicator column lists), and duplicate names all raise. `enabled: false` rules are dropped. If no rule remains the loader logs a warning that no signal alerts will be sent.
+
+**Fallback:** if the rules file does not exist, `load_alert_rules()` logs a warning and uses one `legacy` rule built from `NOTIFY_SIGNALS`, `NOTIFY_MIN_SCORE`, `NOTIFY_STRATEGIES` and `NOTIFY_MAX_AGE_CANDLES`.
+
+**Shipped rules** (each strategy has its own `min_score` because scores are not comparable across strategies):
+
+| Rule | Strategy | Signals | `min_score` | Extra conditions |
+|---|---|---|---|---|
+| `oversold_bounce` | `oversold` | `OVERSOLD_RECOVERY_BUY` | 0.65 | details: `volume_ratio ≥ 1.2`, `adx ≥ 15`, `price_change_1 ≥ 0.3` |
+| `momentum_breakout` | `momentum` | `STRONG_BUY` | 0.85 | details: `real_volume_ratio ≥ 1.5`, velocity tier in {EXPLOSIVE_SURGE, AGGRESSIVE_ACCELERATION}; indicators: `rsi_14 ≤ 60`, `price_change_1 ≥ 1.0` |
+| `bollinger_burst` | `bollinger` | `TRIGGER_BUY_EXECUTION` | 0.85 | details: `volume_ratio ≥ 1.5`, `momentum_1h_pct ≥ 1.0` |
+| `macd_analysis_bullish` | `macd_analysis` | `BULLISH_CROSSOVER` | 0.90 | details: `volume_ratio ≥ 1.2`; indicators: `rsi_14 ≤ 62`, `price_change_1 ≥ 0.8` |
+| `macd_crossover_quality_alert` | `macd_crossover_quality` | `STRONG_VALIDATED_REVERSAL_BUY`, `HIGH_VELOCITY_TREND_REJECTION_EXIT` | 0.75 | details: `crossover_quality_score ≥ 75`, `real_volume_ratio ≥ 1.5` |
+| `high_gain_scanner_alert` | `high_gain_scanner` | `URGENT_MARKET_BUY (HIGH_GAIN_BREAKOUT)` | 0.90 | details: `volume_ratio ≥ 1.5`, `momentum_1h_pct ≥ 1.0`, posture in {FRESH_COMPRESSION_BREAKOUT, ACTIVE_COMPRESSION}, `rsi ≤ 42`, `bandwidth_pct ≤ 8` |
+| `bb_squeeze_duration_alert` | `bb_squeeze_duration` | `POST_SQUEEZE` | 0.85 | details: `squeeze_hours ≥ 24`, `current_volume_ratio ≥ 1.3` |
+| `divergence_alert` | `divergence_detection` | `BUY` | 0.85 | details: `tactical_action = STRONG_BUY_REVERSAL`, `confidence_score ≥ 85`, `verification_source = BOTH`, `pivot_distance_hours` 6–18, `volume_ratio ≥ 1.4` |
+| `master_aggregator_alert` | `master_signal_aggregator` | `STRONG_CONVERGENCE_BUY` | 0.9 | details: `hours_ago ≤ 0`, `master_score ≥ 140`, `volume_ratio ≥ 1.5`, `rsi ≤ 40`, `subsystem_scores.oversold ≥ 1`, `subsystem_scores.macd ≥ 1` |
+| *(commented out)* `composite_strong_buy` | all except the nine builtins | `STRONG_BUY` | 0.70 | enables the composite feed and the `AnyStrategy_signals.sql` defaults |
+
+---
