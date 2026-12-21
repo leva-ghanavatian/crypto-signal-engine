@@ -380,3 +380,30 @@ Differences to be aware of:
 - In `position_alerts`, `position_id = 0` with `event = 'DIGEST'` marks a periodic digest slot (`ts` is the slot number).
 
 ---
+
+## 6. Pipeline overview
+
+```
+        scheduler (CronTrigger: :02 past each candle close, Asia/Tehran)
+                              │
+                              ▼
+              pipeline/runner.py::PipelineRunner.run
+                              │
+   ┌─────────────┬────────────┼────────────┬──────────────┬────────────┐
+   ▼             ▼            ▼            ▼              ▼
+ ingest ───►  compute ───► evaluate ───►  notify  ───►  watch
+raw_candles  indicator_    signals       Telegram/     positions,
+             values                      email         snapshots, alerts
+                                         │
+                                         ▼
+                                   notifications_sent
+```
+
+`PipelineRunner.run` runs the three data stages first, each in its own `try/except`: a crash is stored in `report.errors[stage]` and the later stages still run. Then, independently of each other and **never affecting `report.ok`**:
+
+1. **notify** runs if a notifier exists (at least one channel enabled) **and** the evaluate stage produced a report;
+2. **watch** runs if the watcher is enabled (`WATCH_ENABLED=true`, the default).
+
+`PipelineReport.ok` is true only when there are no recorded stage errors **and** each of ingest, compute and evaluate has `ok > 0` symbols and no failed symbols. Two consequences: one failed symbol makes the run "not ok", and a run in which no symbol had anything to do reports `ok = False`. `signal-engine run` turns that into exit code 1; the single-stage commands (`ingest`, `compute`, `evaluate`) exit 1 if any symbol failed.
+
+---
