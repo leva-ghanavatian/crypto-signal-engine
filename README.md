@@ -501,3 +501,25 @@ class Strategy(ABC):
 - **`score ∈ [−1, +1]`**, enforced by the `CHECK` constraint. Most strategies write `confidence / 100`; divergence is signed.
 - **`details` is JSON** and is the contract with the alert layer: any key an alert rule filters on must be written by the strategy (and covered by its test).
 - **Pure and causal.** No I/O, no globals, no clocks, and the output for candle *t* may depend only on candles `t − lookback_rows … t`. `tests/test_strategy_causality.py` replays strategies hour by hour and requires the same result as a full-history run.
+
+### 9.2 The service that drives strategies
+
+`pipeline/evaluate.py::SignalService`:
+
+```
+evaluate_all(exchange, timeframe)
+  └── for each active symbol, for each strategy (independent try/except):
+        evaluate_symbol
+          ├── SignalRepository.get_last_ts(symbol, strategy, version)
+          ├── from_ts = 0 on first run, else last − lookback_rows × timeframe
+          ├── IndicatorRepository.load_window(from_ts)
+          ├── skip if the newest indicator row is not newer than `last`
+          ├── strategy.evaluate(window)
+          ├── first run:   drop rows before the 101st window row   (MIN_ROWS = 100)
+          │   incremental: keep only rows with ts > last
+          └── SignalRepository.insert_missing
+```
+
+- A strategy error is logged and recorded as `"{symbol}:{strategy.name}"` in `report.failed`; other strategies and symbols keep running. `report.ok` counts symbols where **every** strategy succeeded.
+- If the first-run window has 100 rows or fewer, nothing is stored yet.
+- `last` is the timestamp of the newest **stored signal** for that strategy and version, not of the newest evaluated candle. See gotcha 6.
