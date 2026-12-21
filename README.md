@@ -407,3 +407,27 @@ raw_candles  indicator_    signals       Telegram/     positions,
 `PipelineReport.ok` is true only when there are no recorded stage errors **and** each of ingest, compute and evaluate has `ok > 0` symbols and no failed symbols. Two consequences: one failed symbol makes the run "not ok", and a run in which no symbol had anything to do reports `ok = False`. `signal-engine run` turns that into exit code 1; the single-stage commands (`ingest`, `compute`, `evaluate`) exit 1 if any symbol failed.
 
 ---
+
+## 7. Stage 1 – Ingest
+
+**Goal:** `raw_candles` contains every *closed* candle for every active symbol.
+
+```
+IngestionService.ingest_all(timeframe)
+  └── for each active symbol (SymbolRepository.get_active):
+        ingest_symbol(symbol, timeframe, now_ts)
+          ├── CandleRepository.get_last_ts
+          ├── NobitexClient.fetch_candles(symbol, timeframe, start, now)
+          ├── keep candles with Candle.is_closed(now_ts)
+          └── CandleRepository.insert_missing
+```
+
+1. First run for a symbol: `start = now − FETCH_LOOKBACK_CANDLES × timeframe`. Later runs: `start = last_ts + timeframe`, so an outage heals itself on the next run.
+2. `NobitexClient` calls `GET /market/udf/history?symbol=…&resolution=<minutes>&from=…&to=…`. Status `no_data` returns nothing; any status other than `ok` raises `ExchangeError`. Network errors, HTTP errors, rate limits (429) and invalid JSON are retried up to `MAX_RETRIES` times with exponential backoff, then raise `ExchangeError`.
+3. **The forming candle is never stored** (`close_ts <= now`), because its values repaint.
+4. `insert_missing` is idempotent: one transaction, look up existing timestamps in the fetched range, insert only the missing ones.
+5. Only `ExchangeError` is caught per symbol (the symbol goes to `report.failed` and the loop continues). Any other exception, such as a database failure, aborts the stage and is recorded in `report.errors["ingest"]`.
+
+Writes: `raw_candles(exchange, symbol, timeframe, ts, open, high, low, close, volume)`.
+
+---
