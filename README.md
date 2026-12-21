@@ -476,3 +476,28 @@ Raw columns copied into the table: `open, high, low, close, volume`. Both groups
 Writes: `indicator_values(exchange, symbol, timeframe, ts, open…volume, <59 indicators>)`.
 
 ---
+
+## 9. Stage 3 – Evaluate strategies
+
+The central stage. Everything after it reads what it writes.
+
+### 9.1 The strategy contract
+
+`strategies/base.py`:
+
+```python
+class Strategy(ABC):
+    name: str
+    version: str
+    lookback_rows: int = 0           # history needed before the first row being scored
+
+    @abstractmethod
+    def evaluate(self, indicators: pd.DataFrame) -> pd.DataFrame:
+        """ts, signal, score (-1..+1), details (JSON text): only rows worth storing"""
+```
+
+- **Input:** rows of `indicator_values` for **one** symbol/timeframe, ascending `ts`, starting at least `lookback_rows` rows before the first row that may be stored.
+- **Output:** exactly four columns `ts, signal, score, details`. Return only the rows to persist.
+- **`score ∈ [−1, +1]`**, enforced by the `CHECK` constraint. Most strategies write `confidence / 100`; divergence is signed.
+- **`details` is JSON** and is the contract with the alert layer: any key an alert rule filters on must be written by the strategy (and covered by its test).
+- **Pure and causal.** No I/O, no globals, no clocks, and the output for candle *t* may depend only on candles `t − lookback_rows … t`. `tests/test_strategy_causality.py` replays strategies hour by hour and requires the same result as a full-history run.
