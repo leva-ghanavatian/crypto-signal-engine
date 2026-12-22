@@ -560,3 +560,32 @@ Built-ins are registered in `BUILTIN_STRATEGIES`; `composite` comes from `type: 
 | `high_gain_scanner` | `momentum_1h ≥ 0.60`, `volume_ratio ≥ 1.30`, `rsi ≤ 68`, `MAX_BANDWIDTH 8.5`; `MONITOR_POSTURE` candles are not stored |
 | `master_signal_aggregator` | `MAX_RSI 65`, `MIN_VOLUME_RATIO 1.15`, `MIN_MASTER_SCORE 40`, `LOOKBACK_HOURS 6`; module weights momentum 1.00, Bollinger 1.20, MACD 1.10, oversold 1.25, divergence 1.40 |
 | `oversold` | defaults `rsi 20–40`, `price_change_1 ≥ 0.3`, MACD histogram improving, `volume_ratio ≥ 1.2`, `adx ≥ 15`, cooldown 1 bar, watch rows emitted |
+
+
+### 9.5 Implementation patterns
+
+**A – score the row, threshold the label** (`momentum`, `bollinger`, `macd_analysis`, `macd_crossover_quality`, `bb_squeeze_duration`, `high_gain_scanner`, `oversold`). Copy and sort the frame, coerce columns with `pd.to_numeric(errors="coerce")`, derive features (volume ratios are always `shift(1)`-ed before rolling so a candle is not part of its own baseline), build a 0–100 confidence from tiered contributions, apply eligibility filters, label with `np.select` (most specific first), then `score = confidence / 100` and `details = json.dumps({...})`.
+
+**B – signed rules + weighted average** (`composite` + `rules.py`). Seven rules (`rsi`, `rsi_ema`, `macd`, `bollinger`, `momentum`, `trend`, `price_action`) each return a signed Series in [−1, +1], and `NaN` when inputs are missing (**NaN means "cannot evaluate", never neutral**). Rules are symmetric (`rule(oversold) == −rule(overbought)`).
+
+```
+scores  = DataFrame({name: RULES[name](df) for name in weights})
+present = scores.notna().mul(w, axis=1).sum(axis=1)        # weight that could be evaluated
+total   = scores.fillna(0).mul(w, axis=1).sum(axis=1)
+score   = (total / present).clip(-1, 1)
+valid   = (present / sum(w) >= min_weight_coverage) & score.notna()
+```
+
+Dividing by `present` (not `sum(w)`) is why `min_weight_coverage` exists: otherwise a candle with half its rules evaluable would yield a plausible-looking number. Thresholds (`strong_buy 0.5`, `buy 0.2`, `sell −0.2`, `strong_sell −0.5`) map the score to a label; `NEUTRAL` rows are not stored; `details` holds the per-rule contributions.
+
+**C – pivot detection** (`divergence_detection`). A swing needs `PIVOT_STRENGTH = 3` candles on each side, so a pivot at index *i* is only knowable at *i + 3*. The strategy emits the signal at the **confirmation** candle, never at the pivot, and reads the previous pivot before overwriting it (the equivalent of SQL `LAG`).
+
+**D – multi-module evidence aggregator** (`master_signal_aggregator`, **version 2**). Five modules (momentum, Bollinger, MACD, oversold, divergence) score every candle. A module's evidence keeps counting for `LOOKBACK_HOURS = 6` candle-hours after it fired, multiplied by an age decay (`1.00` if ≤ 1 h, `0.85` if ≤ 3 h, else `0.65`); per module the **strongest decayed** value wins by magnitude (a fresh bearish MACD cross outweighs an old bullish one). `master_score` is the sum of the modules' decayed values (integers, truncated toward zero).
+
+| `master_score` | active modules | Label |
+|---|---|---|
+| ≥ 110 | ≥ 4 | `STRONG_CONVERGENCE_BUY` |
+| ≥ 70 | ≥ 2 | `VALIDATED_MASTER_BUY` |
+| ≥ 40 | any | `LATENT_WATCH_TARGET` |
+
+Global filters on the current candle: `rsi ≤ 65`, `volume_ratio ≥ 1.15`, `master_score ≥ 40`. Version 1 judged each candle alone and decayed by distance to the end of the window; version 2 is causal and window-independent. Signals from both versions can coexist in the table.
