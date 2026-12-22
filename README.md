@@ -631,3 +631,26 @@ notifications/service.py::build_notifier
 ```
 
 `build_notifier()` returns `None` when no channel is enabled, and the runner then skips notification. `build_watcher()` is independent of that.
+
+### 10.3 The runtime
+
+`SignalNotifier.notify_new(exchange, timeframe)`:
+
+```
+for channel in channels:                                  # telegram, email
+    pending = _pending(...)                               # all rules, deduped
+    for (ts, symbol), rows in groupby(pending):           # one message per symbol per candle
+        try:    channel.send(text, subject)
+        except: log; break                                # this channel is down, others still run
+        repo.mark_sent(rows, channel.name, now)           # only after a successful send
+```
+
+`_pending` calls `find_pending` once per rule and merges the results, keyed by `(symbol, ts, strategy, strategy_version)` with `setdefault`. **A signal matched by several rules is sent once** (the first matching rule is recorded in `r["rule"]`).
+
+**Freshness cap.** For each rule the lower bound on `signals.ts` is
+
+```
+since = now − (max_age_candles + 1) × timeframe − timeframe        (seconds, timeframe in seconds)
+```
+
+One candle of slack is deliberate so a recently expired signal is still visible and a run that fires a little late does not miss one; anything older is permanently ignored. This is what stops history spam after an outage. With the default `max_age_candles: 2` and the scheduler's +2 minute offset, the three most recent closed candles are eligible.
