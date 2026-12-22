@@ -619,3 +619,15 @@ Writes: `signals(exchange, symbol, timeframe, ts, strategy, strategy_version, si
 ### 10.1 The rule model
 
 `domain/alert_rules.py` is pure. `AlertRule` fields: `name`, `strategies`, `exclude_strategies`, `version`, `signals`, `min_score`, `abs_score`, `max_age_candles`, `indicators`, `details`, `flags`, `query`. Rule syntax is in [§4.4](#44-configsalert_rulesyaml).
+
+### 10.2 Loading
+
+```
+notifications/service.py::build_notifier
+  ├── build_channels()                    # only channels whose *_ENABLED is true
+  └── config/alert_rules.py::load_alert_rules
+        ├── configs/alert_rules.yaml  → domain/alert_rules.py::parse_rules
+        └── missing file              → legacy_rule() from NOTIFY_* settings
+```
+
+`build_notifier()` returns `None` when no channel is enabled, and the runner then skips notification. `build_watcher()` is independent of that.
