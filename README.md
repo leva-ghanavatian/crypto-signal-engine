@@ -615,3 +615,7 @@ Writes: `signals(exchange, symbol, timeframe, ts, strategy, strategy_version, si
 ## 10. Stage 4 – Notify
 
 **Goal:** pick stored signals worth pushing, group them per `(symbol, candle)`, deliver each **at most once per channel**.
+
+### 10.1 The rule model
+
+`domain/alert_rules.py` is pure. `AlertRule` fields: `name`, `strategies`, `exclude_strategies`, `version`, `signals`, `min_score`, `abs_score`, `max_age_candles`, `indicators`, `details`, `flags`, `query`. Rule syntax is in [§4.4](#44-configsalert_rulesyaml).
