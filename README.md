@@ -611,3 +611,7 @@ Keys used by the shipped alert rules and SQL generator:
 Writes: `signals(exchange, symbol, timeframe, ts, strategy, strategy_version, signal, score, details)`.
 
 ---
+
+## 10. Stage 4 – Notify
+
+**Goal:** pick stored signals worth pushing, group them per `(symbol, candle)`, deliver each **at most once per channel**.
