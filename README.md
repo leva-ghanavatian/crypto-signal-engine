@@ -523,3 +523,7 @@ evaluate_all(exchange, timeframe)
 - A strategy error is logged and recorded as `"{symbol}:{strategy.name}"` in `report.failed`; other strategies and symbols keep running. `report.ok` counts symbols where **every** strategy succeeded.
 - If the first-run window has 100 rows or fewer, nothing is stored yet.
 - `last` is the timestamp of the newest **stored signal** for that strategy and version, not of the newest evaluated candle. See gotcha 6.
+
+### 9.3 Only actionable rows are stored
+
+Strategies store only rows that pass their own eligibility rules. The audit-log idea still holds (every emitted signal is kept, including watch-list labels), but there are **no `NEUTRAL`/`NO_SIGNAL` filler rows for ordinary candles**. Details per strategy are in §9.4. In particular `momentum` drops `NEUTRAL`, `bollinger` drops `NO_SIGNAL` and `FILTERED_OUT…`, and `high_gain_scanner` drops `MONITOR_POSTURE`.
