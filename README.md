@@ -589,3 +589,25 @@ Dividing by `present` (not `sum(w)`) is why `min_weight_coverage` exists: otherw
 | ≥ 40 | any | `LATENT_WATCH_TARGET` |
 
 Global filters on the current candle: `rsi ≤ 65`, `volume_ratio ≥ 1.15`, `master_score ≥ 40`. Version 1 judged each candle alone and decayed by distance to the end of the window; version 2 is causal and window-independent. Signals from both versions can coexist in the table.
+
+
+### 9.6 What strategies write into `details`
+
+Keys used by the shipped alert rules and SQL generator:
+
+| Strategy | `details` keys |
+|---|---|
+| `momentum` | `momentum_confidence_score`, `momentum_velocity_tier`, `tactical_execution_route` (`TRIGGER_MARKET_BUY (HIGH_VELOCITY_BREAKOUT)`, `ADD_TO_MOMENTUM_WATCH_LIST`, `MONITOR_POSTURE`), `real_volume_ratio`, `relative_atr_14`, price-change values |
+| `bollinger` | `burst_direction`, `squeeze_classification`, `tactical_execution_signal`, `confidence_score`, `momentum_1h_pct`, `volume_ratio`, `rsi`, `bandwidth_pct`, `bb_position_pct`, `bandwidth_expansion_velocity`, `middle_band_slope_pct` |
+| `macd_analysis` | `macd_signal`, `predicted_direction`, `confirmation_level` (`STRONG_CONFIRMATION`, `WEAK_CONFIRMATION`, …), `histogram_trend` (`STRENGTHENING`, `WEAKENING`, `STABLE`), `signal_strength`, `volume_ratio`, `macd_line`, `signal_line` |
+| `macd_crossover_quality` | `crossover_type`, `crossover_quality_score`, `angular_cross_velocity`, `real_volume_ratio`, `momentum_1h_pct` |
+| `bb_squeeze_duration` | `lifecycle_state` (`ACTIVE_SQUEEZE`, `POST_SQUEEZE_WINDOW`), `squeeze_hours`, `min_bandwidth`, `current_bandwidth`, `bandwidth_expansion_rate`, `current_bb_position`, `active_1h_momentum`, `current_volume_ratio`, `current_rsi`, `current_macd_hist`, `middle_band_trend_pct`, `structural_explosive_score` |
+| `divergence_detection` | `divergence` (`REGULAR_BULLISH`, `HIDDEN_BULLISH`, `REGULAR_BEARISH`, `HIDDEN_BEARISH`), `tactical_action` (`STRONG_BUY_REVERSAL`, `BUY_TREND_CONTINUATION`, `STRONG_SHORT_REVERSAL`, `TACTICAL_LONGS_WATCH`, `TACTICAL_SHORTS_WATCH`), `verification_source` (`RSI`, `MACD`, `BOTH`), `confidence_score`, `pivot_distance_hours`, `pivot_price`, `volume_ratio`, `rsi`, `macd_hist`, `confirmation_timestamp` |
+| `high_gain_scanner` | `explosive_potential_score`, `volatility_posture` (`FRESH_COMPRESSION_BREAKOUT`, `ACTIVE_COMPRESSION`, `STANDARD_VOLATILITY_EXPANSION`), `momentum_1h_pct`, `momentum_2h_pct`, `momentum_3h_pct`, `volume_ratio`, `acceleration_vector`, `bandwidth_pct`, `bb_position`, `rsi`, `macd_hist`, `take_profit`, `stop_loss` |
+| `master_signal_aggregator` | `master_score`, `raw_master_score`, `active_indicators_count`, `hours_ago` (age of the freshest evidence, 0 = a module fires on this candle), `decay_multiplier`, `subsystem_scores.{momentum,bollinger,macd,oversold,divergence}` (decayed), `evidence_age_hours.{…}`, `momentum_1h_pct`, `volume_ratio`, `rsi`, `bandwidth_pct`, `bb_position_pct`, `current_price` |
+| `oversold` | `rsi`, `prev_rsi`, `rsi_improving`, `price_change_1`, `macd_hist`, `previous_macd_hist`, `macd_hist_improving`, `macd_hist_delta`, `volume_ratio`, `adx`, `higher_low`, `ema_50`, `above_ema_50` |
+| `composite` | one number per rule: `rsi`, `rsi_ema`, `macd`, `bollinger`, `momentum`, `trend`, `price_action` (NaN rules omitted) |
+
+Writes: `signals(exchange, symbol, timeframe, ts, strategy, strategy_version, signal, score, details)`.
+
+---
