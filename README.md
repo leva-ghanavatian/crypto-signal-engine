@@ -527,3 +527,36 @@ evaluate_all(exchange, timeframe)
 ### 9.3 Only actionable rows are stored
 
 Strategies store only rows that pass their own eligibility rules. The audit-log idea still holds (every emitted signal is kept, including watch-list labels), but there are **no `NEUTRAL`/`NO_SIGNAL` filler rows for ordinary candles**. Details per strategy are in §9.4. In particular `momentum` drops `NEUTRAL`, `bollinger` drops `NO_SIGNAL` and `FILTERED_OUT…`, and `high_gain_scanner` drops `MONITOR_POSTURE`.
+
+### 9.4 The strategies
+
+Built-ins are registered in `BUILTIN_STRATEGIES`; `composite` comes from `type: composite` config entries. "Version" is the class attribute that ends up in the database.
+
+| Strategy | Version | Lookback | Stored signal labels | `score` |
+|---|---|---|---|---|
+| `momentum` | `1` | 21 | `STRONG_BUY` (confidence ≥ 75), `BUY` (≥ 55) | `momentum_confidence_score / 100` |
+| `bollinger` | `1` | 21 | `TRIGGER_BUY_EXECUTION`, `TACTICAL_WATCH_LIST` | `burst_confidence_score / 100` |
+| `macd_analysis` | `1` | 21 | `BULLISH_CROSSOVER`, `BEARISH_CROSSOVER`, `BULLISH_TERRITORY`, `BEARISH_TERRITORY`, `NEUTRAL` (any candle passing the eligibility filter) | `signal_strength / 100` |
+| `macd_crossover_quality` | `1.0.0` | 21 | `STRONG_VALIDATED_REVERSAL_BUY`, `STANDARD_TREND_CONTINUATION_BUY`, `HIGH_VELOCITY_TREND_REJECTION_EXIT` (an exit; its score is positive) | `quality_score / 100` |
+| `bb_squeeze_duration` | `1` | 168 | `ACTIVE_SQUEEZE`, `POST_SQUEEZE` | `structural_score / 100` |
+| `divergence_detection` | `1.0` | 128 | `BUY` (bullish), `SELL` (bearish); detailed action in `details.tactical_action` | **signed** `±confidence / 100` |
+| `high_gain_scanner` | `1.0.0` | 24 | `URGENT_MARKET_BUY (HIGH_GAIN_BREAKOUT)`, `STRATEGIC_LIMIT_ENTRY (ACCELERATING_MOMENTUM)`, `PLACEMENT_ALERT_WATCH (COILING_ENERGY)` | `explosive_score / 100` |
+| `master_signal_aggregator` | **`2`** | 78 | `STRONG_CONVERGENCE_BUY`, `VALIDATED_MASTER_BUY`, `LATENT_WATCH_TARGET` | `clamp(master_score / 150, −1, +1)` |
+| `oversold` | `1` | 25 | `OVERSOLD_RECOVERY_BUY`, `OVERSOLD_WATCH` | recovery 0.05–1.0 (price bounce, volume, MACD improvement, ADX); watch 0.05–0.45 (RSI depth) |
+| `composite` (disabled by default) | from YAML | 1 | `STRONG_BUY`, `BUY`, `SELL`, `STRONG_SELL` (`NEUTRAL` not stored) | weighted signed average in −1…+1 |
+
+> **`score` is not comparable across strategies.** `master_signal_aggregator` divides a 0–150 point scale by 150, `divergence` is signed, `oversold` has two different ranges for its two labels. That is why every alert rule names its strategy and carries its own `min_score`.
+
+**Eligibility filters and constants** (class attributes, overridable through `params:` in `strategies.yaml`):
+
+| Strategy | Key thresholds |
+|---|---|
+| `momentum` | `MIN_MOMENTUM_PCT 0.50`, `MAX_RSI_ENTRY 63`, `MIN_VOLUME_RATIO 1.20`; volume ratio uses the *previous* 20 candles; `relative_atr_14 = atr_14 / close`; velocity tiers `EXPLOSIVE_SURGE`, `AGGRESSIVE_ACCELERATION`, `SUSTAINED_STEADY_MOMENTUM`, `LATENT_DRIFT` |
+| `bollinger` | candle passes `momentum_1h ≥ 0.50`, `volume_ratio ≥ 1.20`, `rsi ≤ 68`; `MAX_BANDWIDTH_SQUEEZE 8.5`; `SIGNAL_MODE` `ALL` / `BUY_ONLY` / `WATCH_ONLY` |
+| `macd_analysis` | `price_change_1 ≥ 0.50`, `rsi_14 ≤ 65`, `volume_ratio ≥ 0.85` |
+| `macd_crossover_quality` | a crossover occurred; `LOW_CONFIDENCE_DRIFT_CROSS` is dropped; a bullish cross also needs `volume ≥ 1.20` and `rsi ≤ 62` (bearish crosses skip that); `REQUIRE_SUB_ZERO_CROSS = False` |
+| `bb_squeeze_duration` | squeeze ≥ `MIN_SQUEEZE_HOURS 10` candles under `MAX_BANDWIDTH_PCT 8.5`; `POST_SQUEEZE` up to `MAX_HOURS_SINCE_EXIT 4` candles after; squeeze tracked over at most `MAX_TRACKED_HOURS 144` |
+| `divergence_detection` | `PIVOT_STRENGTH 3`, `MAX_LOOKBACK_BARS 24`, `MIN_DIVERGENCE_STRENGTH 55`, `ACTIVE_WINDOW_BARS 48`, `VOLUME_PERIOD 20`; constructor args `direction` (`BULLISH`, `BEARISH`, `ALL`; registry passes `ALL`) and `divergence_class` (`REGULAR`, `HIDDEN`, `ALL`) |
+| `high_gain_scanner` | `momentum_1h ≥ 0.60`, `volume_ratio ≥ 1.30`, `rsi ≤ 68`, `MAX_BANDWIDTH 8.5`; `MONITOR_POSTURE` candles are not stored |
+| `master_signal_aggregator` | `MAX_RSI 65`, `MIN_VOLUME_RATIO 1.15`, `MIN_MASTER_SCORE 40`, `LOOKBACK_HOURS 6`; module weights momentum 1.00, Bollinger 1.20, MACD 1.10, oversold 1.25, divergence 1.40 |
+| `oversold` | defaults `rsi 20–40`, `price_change_1 ≥ 0.3`, MACD histogram improving, `volume_ratio ≥ 1.2`, `adx ≥ 15`, cooldown 1 bar, watch rows emitted |
