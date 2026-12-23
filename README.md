@@ -756,3 +756,42 @@ signal-engine alerts --hours 72 --rule momentum_breakout
 Previews what the current rules select from the database over the last N hours (default 48). It sends nothing, ignores `notifications_sent` and the freshness cap, and prints `time symbol strategy signal score [rule]` per row, newest first. Use it to tune thresholds against real data before enabling a channel.
 
 ---
+
+
+## 12. Stage 5 – Position watcher
+
+**Goal:** for each position you bought, judge the newest candles, save a snapshot, and alert on events worth knowing about.
+
+### 12.1 Managing positions
+
+```powershell
+# plan a trade without a database
+signal-engine plan --entry 105452 --qty 5.1 --tp 3 --sl 3 --fee 0.002
+
+# record a purchase and start watching it (--tp/--sl default to NOTIFY_TP_PCT/NOTIFY_SL_PCT)
+signal-engine position-add --symbol BTCIRT --entry 105452 --qty 5.1 --tp 4 --sl 3 --trail 2 --note "breakout"
+
+signal-engine position-list [--all]
+signal-engine position-close --id 3 --price 109000 --reason TP
+signal-engine watch [--digest]           # check once now; --digest forces the full status message
+```
+
+`position-add` prints the plan and warns if the symbol is not active (no candles would arrive for it). A position is always judged against the symbol's stored candles, so the symbol must be in `symbols.yaml → active`.
+
+### 12.2 What is checked
+
+`PositionWatcher.watch` loads each open position's indicator rows starting two candles before the first unprocessed one, asks `domain/position_watch.py::evaluate_position` (pure) for an `Evaluation`, updates the stored state, writes one snapshot per candle (idempotent) and then notifies.
+
+| Event | Fires when | Repeats |
+|---|---|---|
+| `TP_REACHED` 🚨 | a candle's `high ≥ tp_price` since purchase | once per position |
+| `SL_REACHED` 🚨 | a candle's `low ≤ sl_price` (**checked before** the take-profit within a candle, as in the backtest) | once per position |
+| `TRAILING_STOP` 🚨 | only when `--trail` was set **and** the peak has reached break-even; a candle's `low ≤ peak × (1 − trail%)` using the peak *before* that candle | once per position |
+| `NEAR_TP` | price covered `WATCH_NEAR_TP_FRACTION` of entry → take-profit and TP has not been hit | once per position |
+| `SELL_SIGNAL` | a stored signal whose label is in `WATCH_EXIT_SIGNALS` appeared since the last check | once per candle |
+| `RSI_OVERBOUGHT` | RSI **crossed up** through `WATCH_RSI_OVERBOUGHT` (edge-triggered) | once per candle |
+| `MACD_BEARISH` | MACD histogram crossed from positive to ≤ 0 (edge-triggered) | once per candle |
+
+- If the newest candle closed more than two candle lengths ago, the position is **stale**: the stored state (peak, hit timestamps) is still updated from the candles that exist, but no snapshot and no events are produced, and the message tells you to check that the symbol is active.
+- Event `ts = 0` means "report once per position"; a real `ts` means "once per candle".
+- **`SELL_SIGNAL` only fires for labels that exist.** The default `SELL,STRONG_SELL` are produced only by the `composite` strategy, which is disabled in the shipped config. To get sell warnings from the built-ins, set `WATCH_EXIT_SIGNALS` to labels they do emit, such as `BEARISH_CROSSOVER` (macd_analysis) or `SELL` (divergence_detection).
