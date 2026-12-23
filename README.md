@@ -654,3 +654,23 @@ since = now − (max_age_candles + 1) × timeframe − timeframe        (seconds
 ```
 
 One candle of slack is deliberate so a recently expired signal is still visible and a run that fires a little late does not miss one; anything older is permanently ignored. This is what stops history spam after an outage. With the default `max_age_candles: 2` and the scheduler's +2 minute offset, the three most recent closed candles are eligible.
+
+### 10.4 The selection query
+
+`storage/notification_repository.py::find_pending` builds one SQLAlchemy statement:
+
+```
+FROM signals s
+LEFT JOIN notifications_sent n   ON full key AND n.channel = :channel   -- anti-join: not yet sent
+LEFT JOIN raw_candles        c   ON full key                            -- close price for the message
+LEFT JOIN indicator_values   iv  ON full key
+[INNER JOIN indicator_values prev ON prev.ts = s.ts − timeframe]        -- only for flag fresh_hist_cross
+WHERE s.exchange = :ex AND s.timeframe = :tf AND s.ts >= :since AND n.ts IS NULL
+  AND s.strategy IN (...)  AND s.strategy NOT IN (...)  AND s.strategy_version = :version
+  AND s.signal IN (...)    AND [ABS](s.score) >= :min_score
+  AND iv.<column> {>=, <=, >, <, =, IN} :value                          -- each `indicators:` entry
+  [AND prev.macd_hist <= 0 AND iv.macd_hist > 0]
+ORDER BY s.ts, s.symbol, s.strategy
+```
+
+The rows are then filtered in Python with `rule.accepts_details(row.details)`.
