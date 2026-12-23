@@ -746,3 +746,13 @@ Rules for the generator:
 - The version default is taken from the rule's `version`; the files mention the current code version in a comment.
 - Requires SQL Server 2016+ (`STRING_SPLIT`, `ISJSON`, `JSON_VALUE`) and `OFFSET … FETCH`.
 - `tests/test_sql_queries.py::test_checked_in_sql_files_are_up_to_date` fails if `sql/queries/` exists but is stale, and skips if it does not.
+
+### 11.2 `signal-engine alerts`
+
+```powershell
+signal-engine alerts --hours 72 --rule momentum_breakout
+```
+
+Previews what the current rules select from the database over the last N hours (default 48). It sends nothing, ignores `notifications_sent` and the freshness cap, and prints `time symbol strategy signal score [rule]` per row, newest first. Use it to tune thresholds against real data before enabling a channel.
+
+---
