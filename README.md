@@ -710,3 +710,39 @@ Automated signal, not financial advice.
 - **Email** (`notifications/email.py`): `SMTP_SSL` to Gmail (or `SMTP_HOST:SMTP_PORT`) with an app password; HTML body plus plain-text alternative.
 
 `signal-engine notify-test` sends a test message to every enabled channel and exits 1 if any fail.
+
+
+### 10.8 Data written
+
+`notifications_sent(exchange, symbol, timeframe, ts, strategy, strategy_version, channel, sent_at)`.
+
+---
+
+## 11. Generated SQL query files and the `alerts` preview
+
+### 11.1 `signal-engine sql-queries`
+
+`sql_queries.py` generates parameterised T-SQL files into `sql/queries/` (or `--out <folder>`) from `configs/alert_rules.yaml`. Each file's `DECLARE` defaults come from the matching alert rule, so **running a file unchanged shows what the notifier would select**, and the two cannot diverge. The files are marked `GENERATED … do not edit by hand`: change the YAML, then regenerate. The folder is not committed; generate it after cloning and after every rule change.
+
+| File | Strategy / rule used for defaults |
+|---|---|
+| `Momentum_signals.sql` | `momentum` |
+| `MACDAnalysis_signals.sql` | `macd_analysis` |
+| `MACDCrossoverQuality_signals.sql` | `macd_crossover_quality` |
+| `Bollinger_signals.sql` | `bollinger` |
+| `BBSqueezeDuration_signals.sql` | `bb_squeeze_duration` |
+| `Divergence_signals.sql` | `divergence_detection` (compares `ABS(score)`) |
+| `HighGainScanner_signals.sql` | `high_gain_scanner` |
+| `MasterAggregator_signals.sql` | `master_signal_aggregator` |
+| `Oversold_signals.sql` | `oversold` |
+| `AnyStrategy_signals.sql` | rule `composite_strong_buy` (mixed feed / composites; no defaults while that rule is commented out) |
+
+Every file has the same sections: scope (`@exchange`, `@timeframe`, strategy or `@strategies`/`@exclude_strategies`, `@strategy_version`), signal filters (`@symbol`, `@signal_labels`, `@min_score`, `@from_ts`, `@to_ts`, `@max_age_candles`), strategy-specific filters, notification helper (`@only_unsent`, `@channel`), sorting and paging (`@sort_by` = `time|score|symbol`, `@sort_dir`, `@limit`, `@offset`). Set a filter to `NULL` to switch it off. Output includes the candle's open/close time in UTC, the close price and the useful `details` fields pulled out with `JSON_VALUE`.
+
+Rules for the generator:
+
+- Each `details`/`indicators` condition in a rule must have a matching parameter in the file's spec, otherwise generation **fails loudly** (`alert rule 'x': … has no parameter in …`). Adding a new filter to a rule can therefore require adding a parameter in `sql_queries.py`.
+- In SQL only `gt: 0` and `lt: 0` are supported (they become BIT flags such as `@macd_hist_pos`).
+- The version default is taken from the rule's `version`; the files mention the current code version in a comment.
+- Requires SQL Server 2016+ (`STRING_SPLIT`, `ISJSON`, `JSON_VALUE`) and `OFFSET … FETCH`.
+- `tests/test_sql_queries.py::test_checked_in_sql_files_are_up_to_date` fails if `sql/queries/` exists but is stale, and skips if it does not.
