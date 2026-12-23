@@ -674,3 +674,7 @@ ORDER BY s.ts, s.symbol, s.strategy
 ```
 
 The rows are then filtered in Python with `rule.accepts_details(row.details)`.
+
+### 10.5 Deduplication
+
+`notifications_sent` is keyed by `(exchange, symbol, timeframe, ts, strategy, strategy_version, channel)`: Telegram and email are tracked independently. It is **not** keyed by rule name; that is why the notifier dedupes across rules before sending. `mark_sent` writes one row per signal in a delivered message, and only after `send` succeeded, so a failure is retried on the next run for as long as the signal is still fresh.
