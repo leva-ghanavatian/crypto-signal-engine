@@ -703,3 +703,10 @@ Automated signal, not financial advice.
 - The title always says **BUY signal**, including for exit-type labels such as `HIGH_VELOCITY_TREND_REJECTION_EXIT` that a rule may select; filter your rules accordingly.
 - The price is the candle's close from `raw_candles`; TP/SL/break-even come from `domain/trade_plan.py::plan_trade(price, 1.0, NOTIFY_TP_PCT, NOTIFY_SL_PCT, TRADING_FEE_RATE)`. Changing the fee changes the suggested prices.
 - "Candle closed" is the candle's open time plus the timeframe, shown in `TIMEZONE`.
+
+### 10.7 Channels
+
+- **Telegram** (`notifications/telegram.py`): POST to `https://api.telegram.org/bot<TOKEN>/sendMessage` as HTML, optional proxy, 15 s timeout, 3 attempts. Network errors are retried with a growing sleep and the exception text is never logged because it contains the bot token. HTTP 429 waits `retry_after + 1` s; any other non-200 raises `TelegramError`.
+- **Email** (`notifications/email.py`): `SMTP_SSL` to Gmail (or `SMTP_HOST:SMTP_PORT`) with an app password; HTML body plus plain-text alternative.
+
+`signal-engine notify-test` sends a test message to every enabled channel and exits 1 if any fail.
