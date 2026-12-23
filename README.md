@@ -678,3 +678,28 @@ The rows are then filtered in Python with `rule.accepts_details(row.details)`.
 ### 10.5 Deduplication
 
 `notifications_sent` is keyed by `(exchange, symbol, timeframe, ts, strategy, strategy_version, channel)`: Telegram and email are tracked independently. It is **not** keyed by rule name; that is why the notifier dedupes across rules before sending. `mark_sent` writes one row per signal in a delivered message, and only after `send` succeeded, so a failure is retried on the next run for as long as the signal is still fresh.
+
+
+### 10.6 Message format
+
+`SignalNotifier._format` / `_subject` (HTML for Telegram, with a plain-text fallback for email):
+
+```
+🟢 BUY signal: BTCIRT
+✅ 3 strategies agree                       (only when more than one row)
+Candle closed: 2026-11-27 15:30 (Asia/Tehran, 60m)
+Price: 4,123
+• momentum v1: STRONG_BUY (score +0.85)
+• bollinger v1: TRIGGER_BUY_EXECUTION (score +0.72)
+
+🎯 TP +3%: 4,247
+🛑 SL -3%: 3,999
+⚖️ Break-even after fees: 4,152
+
+Automated signal, not financial advice.
+```
+
+- Email subject: `BUY signal: BTCIRT (LABEL_A, LABEL_B)`.
+- The title always says **BUY signal**, including for exit-type labels such as `HIGH_VELOCITY_TREND_REJECTION_EXIT` that a rule may select; filter your rules accordingly.
+- The price is the candle's close from `raw_candles`; TP/SL/break-even come from `domain/trade_plan.py::plan_trade(price, 1.0, NOTIFY_TP_PCT, NOTIFY_SL_PCT, TRADING_FEE_RATE)`. Changing the fee changes the suggested prices.
+- "Candle closed" is the candle's open time plus the timeframe, shown in `TIMEZONE`.
