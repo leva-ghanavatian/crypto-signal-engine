@@ -905,3 +905,14 @@ Tests that touch storage use in-memory SQLite. Test modules: alert rules and not
 The skipped test is the "SQL files are up to date" check, skipped until `sql/queries/` is generated. Update the tests or the code so the suite is green before relying on it in CI.
 
 ---
+
+## 17. Extending the engine
+
+- **Add a strategy.** Subclass `Strategy` (pure, causal, correct `lookback_rows`), return only `ts, signal, score, details`, register it in `BUILTIN_STRATEGIES`, enable it in `strategies.yaml`, write `details` keys that alert rules can use, add it to `tests/test_strategy_causality.py`, and add an alert rule (plus a `Spec` in `sql_queries.py` if you want a generated query).
+- **Add a composite rule.** Add a signed, NaN-aware function to `strategies/rules.py::RULES` and give it a weight in `strategies.yaml`.
+- **Add an indicator.** Update `indicators/engine.py` and `domain/indicator_columns.py`, add the column to `sql/schema/003_indicator_values.sql`, then backfill (recompute) historical rows. The table definition in `tables.py` follows `indicator_columns.py` automatically. Keep it causal.
+- **Add an alert filter.** Put it in `alert_rules.yaml`; if the strategy does not yet write that `details` key, add it to the strategy and its test, and add a matching parameter to `sql_queries.py`.
+- **Add an exchange.** Implement `ExchangeClient.fetch_candles` and wire it into `pipeline/runner.py::build_runner`.
+- **Add a notification channel.** Provide an object with `name` and `send(text, subject=None)` and return it from `build_channels()`.
+
+---
