@@ -804,3 +804,28 @@ signal-engine watch [--digest]           # check once now; --digest forces the f
 - Messages are split to stay under 3 800 characters (Telegram's limit is 4 096).
 - If a channel fails, nothing is marked as sent for it, so urgent events are retried on the next run; other channels are unaffected.
 - With no channel enabled the watcher still updates positions and snapshots; it just sends nothing.
+
+
+### 12.4 Data written
+
+`positions` (state columns), `position_snapshots`, `position_alerts`.
+
+---
+
+## 13. Scheduler
+
+```
+cli schedule → pipeline/scheduler.py::run_scheduler
+                 ├── build_runner()
+                 ├── build_trigger(timeframe, offset_minutes, tz)   # APScheduler CronTrigger
+                 ├── add_job(runner.run, coalesce=True, max_instances=1, misfire_grace_time=300)
+                 └── BlockingScheduler.start()
+```
+
+- The trigger fires `SCHEDULE_OFFSET_MINUTES` after each multiple of `TIMEFRAME` minutes, in `TIMEZONE`. Nobitex candles open on Tehran clock boundaries, which is why the trigger runs in `Asia/Tehran`.
+- Only timeframes that divide 60 are accepted, and the offset must be in `[0, timeframe)`; anything else raises.
+- `coalesce` + `max_instances=1` means a slow run never snowballs.
+- By default one run executes immediately so restarts catch up at once; `--no-initial-run` waits for the next candle.
+- Stop with Ctrl+C.
+
+---
