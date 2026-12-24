@@ -47,7 +47,6 @@ Other databases: SQLAlchemy Core is used for all engine reads and writes, and `.
 
 ---
 
-
 ## 2. Repository layout
 
 ```
@@ -224,7 +223,6 @@ For a worked Windows/SSMS example with real output, see `crypto_signal_engine_se
 
 Legacy defaults: `NOTIFY_SIGNALS=STRONG_BUY,VALIDATED_MASTER_BUY,STRONG_VALIDATED_REVERSAL_BUY,STRONG_CONVERGENCE_BUY,STRONG_BUY_REVERSAL`, `NOTIFY_MIN_SCORE=0.5`, `NOTIFY_STRATEGIES=` (empty = all).
 
-
 ### 4.2 `configs/symbols.yaml`
 
 ```yaml
@@ -240,7 +238,6 @@ inactive: [WAVESIRT, ...]          # kept in the table, not processed
 - Seeding is an **upsert**. Removing a symbol from the YAML does *not* remove or deactivate it in the database; move it to `inactive` instead (or delete its row by hand, which does not delete its candles, indicators or signals).
 - Only rows with `is_active = 1` are read by the pipeline, the backtester, and `position-add`'s sanity check.
 - Symbol names are Nobitex market pairs, e.g. `BTCIRT`, `1K_SHIBIRT`, `100K_FLOKIIRT`. An invalid pair makes Nobitex answer HTTP 400 `InvalidSymbol`; ingestion records the symbol as failed and carries on.
-
 
 ### 4.3 `configs/strategies.yaml`
 
@@ -273,7 +270,6 @@ strategies:
 - **For builtins the YAML `version` is documentation only.** The version stored in `signals.strategy_version` is the strategy class's own `version` attribute. This is visible today: `master_signal_aggregator` is `version: "1"` in the YAML but the class declares `"2"`, and the signals are stored as `2`. For composites the YAML version is the real one.
 
 Only `oversold` has tunable constructor parameters in the shipped config (`rsi_min`, `rsi_max`, `min_price_change_pct`, `require_histogram_improving`, `min_volume_ratio`, `min_adx`, `require_above_ema50`, `require_rising_rsi`, `require_higher_low`, `cooldown_bars`, `volume_period`, `emit_watch`). The other strategies expose their thresholds as class constants.
-
 
 ### 4.4 `configs/alert_rules.yaml`
 
@@ -561,7 +557,6 @@ Built-ins are registered in `BUILTIN_STRATEGIES`; `composite` comes from `type: 
 | `master_signal_aggregator` | `MAX_RSI 65`, `MIN_VOLUME_RATIO 1.15`, `MIN_MASTER_SCORE 40`, `LOOKBACK_HOURS 6`; module weights momentum 1.00, Bollinger 1.20, MACD 1.10, oversold 1.25, divergence 1.40 |
 | `oversold` | defaults `rsi 20–40`, `price_change_1 ≥ 0.3`, MACD histogram improving, `volume_ratio ≥ 1.2`, `adx ≥ 15`, cooldown 1 bar, watch rows emitted |
 
-
 ### 9.5 Implementation patterns
 
 **A – score the row, threshold the label** (`momentum`, `bollinger`, `macd_analysis`, `macd_crossover_quality`, `bb_squeeze_duration`, `high_gain_scanner`, `oversold`). Copy and sort the frame, coerce columns with `pd.to_numeric(errors="coerce")`, derive features (volume ratios are always `shift(1)`-ed before rolling so a candle is not part of its own baseline), build a 0–100 confidence from tiered contributions, apply eligibility filters, label with `np.select` (most specific first), then `score = confidence / 100` and `details = json.dumps({...})`.
@@ -589,7 +584,6 @@ Dividing by `present` (not `sum(w)`) is why `min_weight_coverage` exists: otherw
 | ≥ 40 | any | `LATENT_WATCH_TARGET` |
 
 Global filters on the current candle: `rsi ≤ 65`, `volume_ratio ≥ 1.15`, `master_score ≥ 40`. Version 1 judged each candle alone and decayed by distance to the end of the window; version 2 is causal and window-independent. Signals from both versions can coexist in the table.
-
 
 ### 9.6 What strategies write into `details`
 
@@ -679,7 +673,6 @@ The rows are then filtered in Python with `rule.accepts_details(row.details)`.
 
 `notifications_sent` is keyed by `(exchange, symbol, timeframe, ts, strategy, strategy_version, channel)`: Telegram and email are tracked independently. It is **not** keyed by rule name; that is why the notifier dedupes across rules before sending. `mark_sent` writes one row per signal in a delivered message, and only after `send` succeeded, so a failure is retried on the next run for as long as the signal is still fresh.
 
-
 ### 10.6 Message format
 
 `SignalNotifier._format` / `_subject` (HTML for Telegram, with a plain-text fallback for email):
@@ -710,7 +703,6 @@ Automated signal, not financial advice.
 - **Email** (`notifications/email.py`): `SMTP_SSL` to Gmail (or `SMTP_HOST:SMTP_PORT`) with an app password; HTML body plus plain-text alternative.
 
 `signal-engine notify-test` sends a test message to every enabled channel and exits 1 if any fail.
-
 
 ### 10.8 Data written
 
@@ -756,7 +748,6 @@ signal-engine alerts --hours 72 --rule momentum_breakout
 Previews what the current rules select from the database over the last N hours (default 48). It sends nothing, ignores `notifications_sent` and the freshness cap, and prints `time symbol strategy signal score [rule]` per row, newest first. Use it to tune thresholds against real data before enabling a channel.
 
 ---
-
 
 ## 12. Stage 5 – Position watcher
 
@@ -805,7 +796,6 @@ signal-engine watch [--digest]           # check once now; --digest forces the f
 - If a channel fails, nothing is marked as sent for it, so urgent events are retried on the next run; other channels are unaffected.
 - With no channel enabled the watcher still updates positions and snapshots; it just sends nothing.
 
-
 ### 12.4 Data written
 
 `positions` (state columns), `position_snapshots`, `position_alerts`.
@@ -829,6 +819,7 @@ cli schedule → pipeline/scheduler.py::run_scheduler
 - Stop with Ctrl+C.
 
 ---
+
 ## 14. Backtest
 
 ```powershell
@@ -846,7 +837,6 @@ Replays **stored signals** on **stored candles** with deliberately pessimistic f
 
 Outputs: trades table, summary statistics (trade count, win rate, mean/median net return, standard error, t-stat, 95 % CI, profit factor, average win/loss, max drawdown of the cumulative per-trade return, average holding time), breakdowns by exit reason, and a **baseline**: the same exits, fees and slippage but entering on every candle whenever flat. **Read *EDGE vs BASELINE*, not raw profit**: the edge is the difference in mean net return with a Welch t-statistic. `--split 0.7` splits the period by entry time into in-sample (first 70 %) and out-of-sample parts and reports each separately; judge the out-of-sample part.
 
-
 **Defaults to watch out for:**
 
 - `--strategy` defaults to `composite`, `--version` to `1` and `--entry` to `BUY,STRONG_BUY`. With `composite` disabled in the shipped config no such signals exist and the run tests 0 symbols. For other strategies pass `--strategy`, the right `--version` (note `master_signal_aggregator` is `2`) and its own entry labels (`--entry STRONG_CONVERGENCE_BUY,VALIDATED_MASTER_BUY`).
@@ -856,7 +846,6 @@ Outputs: trades table, summary statistics (trade count, win rate, mean/median ne
 Properties covered by tests: next-open entry, stop-before-target, gap fills, no trades across gaps, baseline fairness, and "results on a prefix of the data equal the prefix of a full run".
 
 ---
-
 
 ## 15. CLI reference
 
@@ -914,8 +903,6 @@ The skipped test is the "SQL files are up to date" check, skipped until `sql/que
 - **Add an alert filter.** Put it in `alert_rules.yaml`; if the strategy does not yet write that `details` key, add it to the strategy and its test, and add a matching parameter to `sql_queries.py`.
 - **Add an exchange.** Implement `ExchangeClient.fetch_candles` and wire it into `pipeline/runner.py::build_runner`.
 - **Add a notification channel.** Provide an object with `name` and `send(text, subject=None)` and return it from `build_channels()`.
-
----
 
 ---
 
