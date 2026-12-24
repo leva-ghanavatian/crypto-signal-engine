@@ -795,3 +795,12 @@ signal-engine watch [--digest]           # check once now; --digest forces the f
 - If the newest candle closed more than two candle lengths ago, the position is **stale**: the stored state (peak, hit timestamps) is still updated from the candles that exist, but no snapshot and no events are produced, and the message tells you to check that the symbol is active.
 - Event `ts = 0` means "report once per position"; a real `ts` means "once per candle".
 - **`SELL_SIGNAL` only fires for labels that exist.** The default `SELL,STRONG_SELL` are produced only by the `composite` strategy, which is disabled in the shipped config. To get sell warnings from the built-ins, set `WATCH_EXIT_SIGNALS` to labels they do emit, such as `BEARISH_CROSSOVER` (macd_analysis) or `SELL` (divergence_detection).
+
+### 12.3 Messages and deduplication
+
+- Alerts are sent per channel (`build_channels()`); `position_alerts` (PK `(position_id, event, ts, channel)`) records what was delivered. Urgent events are prefixed 🚨.
+- A **digest** (status of every open position, prefixed 👀) goes out once per slot, where `slot = now // (WATCH_DIGEST_EVERY_CANDLES × timeframe)`; it is stored as `position_id = 0, event = DIGEST, ts = slot`. `watch --digest` forces it.
+- A new event alone sends only the affected positions; a message block shows price, entry, quantity, net P/L after both fees, TP/SL distance, break-even, peak, planned profit/loss, RSI/MACD and the new event lines.
+- Messages are split to stay under 3 800 characters (Telegram's limit is 4 096).
+- If a channel fails, nothing is marked as sent for it, so urgent events are retried on the next run; other channels are unaffected.
+- With no channel enabled the watcher still updates positions and snapshots; it just sends nothing.
