@@ -916,3 +916,46 @@ The skipped test is the "SQL files are up to date" check, skipped until `sql/que
 - **Add a notification channel.** Provide an object with `name` and `send(text, subject=None)` and return it from `build_channels()`.
 
 ---
+
+---
+
+## 18. Troubleshooting
+
+| Symptom | Likely cause and fix |
+|---|---|
+| `pydantic ValidationError … database_url Field required` | no `.env` in the project root (or no `DATABASE_URL` in the environment) |
+| connection test fails | SQL Server not running, database does not exist, wrong ODBC driver name in `DATABASE_URL`, or no access for your Windows account |
+| ingest reports a few failed symbols with **HTTP 403** | ArvanCloud blocks your IP/location for those pairs (seen with `DAIIRT`, `USDCIRT`, `USDTIRT`). Inspect the response body before removing a symbol |
+| ingest reports **HTTP 400 `InvalidSymbol`** | the pair no longer exists on Nobitex; move it to `inactive` and re-seed |
+| `RuntimeWarning: divide by zero encountered in log10` while computing | an indicator saw a zero value; the result becomes `±inf` → `NULL` and the run completes. Worth investigating if strategies behave oddly |
+| `run` exits with code 1 although nothing crashed | a symbol failed, or a stage had zero successful symbols (see §6) |
+| notifier fails on the first run with a missing-table error | `notifications_sent` was not created (§5) |
+| no alerts although signals exist | rule too strict, signal older than `max_age_candles`, `details` key not written by the strategy, or no channel enabled. Use `signal-engine alerts --hours 72` to see what the rules select |
+| `backtest` says 0 symbols tested | wrong `--strategy`/`--version`, or that strategy has no stored signals (the default is the disabled `composite`) |
+| `sql-queries` raises `… has no parameter in …` | a rule condition has no SQL parameter in `sql_queries.py` (§11.1) |
+| position shows "No candles stored" / "No fresh candle" | the symbol is not in `active`, or ingestion is failing for it |
+
+`crypto_signal_engine_setup.md` contains a complete Windows run-through with real output and the diagnostics used to find the 403 cause.
+
+---
+
+## 19. Gotchas and invariants
+
+Read these before extending anything.
+
+1. **`score` is not comparable across strategies.** `master_signal_aggregator` is `master_score / 150`, `divergence` is signed, `oversold` has separate ranges for BUY and WATCH. Every alert rule names its strategy and has its own `min_score`; if you write a rule without a strategy, reason about each label's scale.
+2. **A strategy is a pure function; a service does the I/O.** No `requests`, database access or clocks inside `strategies/`. Persist through `SignalRepository`.
+3. **`details` is the contract between strategies and alert rules.** A rule on `details.some_key` silently matches nothing if the strategy never writes it, and `parse_rules` cannot detect that. When adding a filter, add a test that seeds a `signals` row with that `details` and asserts `find_pending` returns it.
+4. **`max_age_candles` is a hard freshness cap.** After a long notifier outage old signals are dropped, never queued (an old BUY is worse than no alert). Watch the logs for send failures.
+5. **Dedup is per `(…, channel)`, not per rule.** Hence the cross-rule dedupe in `_pending` and one `notifications_sent` row per delivered signal. Per-rule tracking would require widening the primary key.
+6. **Three warm-up mechanisms, and a growing window for rare signals.** `INDICATOR_WARMUP_CANDLES` (300) re-reads history so recursive indicators converge; `MIN_ROWS = 100` skips the first 100 window rows on a strategy's first run; `lookback_rows` is the local history a strategy needs. Because strategies store only actionable rows and incremental runs start at `last stored signal − lookback_rows`, a strategy that has not fired for a long time re-reads (and re-evaluates) a correspondingly long window on every run. This is correct but gets slower.
+7. **No look-ahead anywhere.** New indicators must be causal. New or changed strategies must satisfy the causality test; `lookback_rows` must really be enough, otherwise live hourly results silently differ from a full-history run.
+8. **The class `version` is what is stored.** For builtins the YAML `version` is ignored (`master_signal_aggregator` is `"2"` in the database although the YAML says `"1"`). `last_ts` is tracked per `(strategy, version)`, so changing a class version starts a fresh signal stream: it is backfilled on the next run, old rows remain, and rules/backtests that pin a version only see that version.
+9. **`notifications_sent` has no DDL file.** Create it with `metadata.create_all(engine)` or add a DDL file that matches `tables.py`.
+10. **Shipped `strategies.yaml` runs nine builtins with `composite` disabled.** Several defaults assume the composite: `backtest --strategy` (default `composite`), `WATCH_EXIT_SIGNALS` (`SELL,STRONG_SELL`) and the commented `composite_strong_buy` rule. If you enable `composite` together with the builtins, the `composite_strong_buy` rule excludes all nine builtins so it does not double-fire what the specific rules already caught.
+11. **`PipelineReport.ok` is strict.** Any failed symbol, any recorded stage error, or a stage with zero successful symbols makes it `False` (an all-quiet run too). That is intentional: quiet should show up in logs.
+12. **`caution` symbols are active** (note `caution`); only `inactive` stops tracking. Seeding never removes anything.
+13. **Alert titles always say "BUY signal".** Do not point a rule at `SELL`/exit labels unless you accept that wording.
+14. **Ingestion only tolerates `ExchangeError` per symbol.** Database errors abort the whole ingest stage (recorded in `report.errors`), but the later stages still run on whatever data exists.
+15. **Keep the generated SQL in sync.** After editing `alert_rules.yaml` run `signal-engine sql-queries`; otherwise `test_checked_in_sql_files_are_up_to_date` fails once the folder exists.
+16. **Secrets.** `.env` is git-ignored; never commit the Telegram token, Gmail app password or a connection string with credentials. Telegram errors are logged without their text on purpose, because the exception message contains the token.
