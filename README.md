@@ -845,3 +845,14 @@ Replays **stored signals** on **stored candles** with deliberately pessimistic f
 - Exit reasons: `stop_loss`, `take_profit`, `signal_exit`, `time_stop` (after `--max-hold`, default 24 candles), `data_gap`, `end_of_data`.
 
 Outputs: trades table, summary statistics (trade count, win rate, mean/median net return, standard error, t-stat, 95 % CI, profit factor, average win/loss, max drawdown of the cumulative per-trade return, average holding time), breakdowns by exit reason, and a **baseline**: the same exits, fees and slippage but entering on every candle whenever flat. **Read *EDGE vs BASELINE*, not raw profit**: the edge is the difference in mean net return with a Welch t-statistic. `--split 0.7` splits the period by entry time into in-sample (first 70 %) and out-of-sample parts and reports each separately; judge the out-of-sample part.
+
+
+**Defaults to watch out for:**
+
+- `--strategy` defaults to `composite`, `--version` to `1` and `--entry` to `BUY,STRONG_BUY`. With `composite` disabled in the shipped config no such signals exist and the run tests 0 symbols. For other strategies pass `--strategy`, the right `--version` (note `master_signal_aggregator` is `2`) and its own entry labels (`--entry STRONG_CONVERGENCE_BUY,VALIDATED_MASTER_BUY`).
+- `--exit-on` defaults to `SELL,STRONG_SELL`; pass `""` to disable signal exits.
+- `--fee` defaults to `TRADING_FEE_RATE`.
+
+Properties covered by tests: next-open entry, stop-before-target, gap fills, no trades across gaps, baseline fairness, and "results on a prefix of the data equal the prefix of a full run".
+
+---
