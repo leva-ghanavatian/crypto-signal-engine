@@ -883,3 +883,25 @@ Entry point: `signal-engine <command>` or `python -m signal_engine.cli <command>
 `plan` runs without a database or logging setup. All other commands set up logging first (console plus `logs/signal_engine.log`).
 
 ---
+
+## 16. Tests
+
+```powershell
+$env:DATABASE_URL = "sqlite:///:memory:"      # Settings requires some DATABASE_URL at import time
+pytest -q
+ruff check src tests --select F,E9
+```
+
+Tests that touch storage use in-memory SQLite. Test modules: alert rules and notifier (`test_alert_rules.py`), backtest engine and service, composite strategy, indicator engine, position watch (pure) and watcher (integration), signed rules, runner, scheduler, trade plan, generated SQL (`test_sql_queries.py`) and the causality contract for all builtins (`test_strategy_causality.py`).
+
+**State at commit `d97a2e6`** (111 passed, 1 skipped, 3 failed):
+
+| Failing test | Cause |
+|---|---|
+| `test_composite.py::test_default_config_loads` | expects `load_strategies()` to return only `composite`; the shipped `strategies.yaml` disables it and enables the nine builtins |
+| `test_sql_queries.py::test_version_is_pinned_to_the_current_strategy_version` | expects the `MasterAggregator` file's `@strategy_version` default `'2'` even with no alert rule; the generator currently emits `NULL` when there is no rule |
+| `test_strategy_causality.py::test_hourly_replay_equals_full_history[macd_crossover_quality]` | the synthetic market only yields one signal while the test requires at least three, so the contract is not exercised for that strategy |
+
+The skipped test is the "SQL files are up to date" check, skipped until `sql/queries/` is generated. Update the tests or the code so the suite is green before relying on it in CI.
+
+---
