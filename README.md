@@ -829,3 +829,19 @@ cli schedule → pipeline/scheduler.py::run_scheduler
 - Stop with Ctrl+C.
 
 ---
+## 14. Backtest
+
+```powershell
+signal-engine backtest --strategy momentum --entry STRONG_BUY,BUY --exit-on "" --tp 3 --sl 3 --split 0.7 --csv trades.csv
+```
+
+Replays **stored signals** on **stored candles** with deliberately pessimistic frictions:
+
+- A signal is only known when its candle closes, so the trade enters at the **next candle's open**.
+- If one candle touches both stop and target, the **stop** is assumed to fill first.
+- A gap through the stop fills at the (worse) open; a gap through the target fills at the (better) open.
+- Fees are charged on both sides; slippage (`--slippage-bps`, default 5) applies to every market-type fill (entry, stop, signal exit, time stop) but not to target (limit) fills.
+- One position at a time per symbol, long-only (SELL signals only close positions), and no trade is built across missing candles (`data_gap`).
+- Exit reasons: `stop_loss`, `take_profit`, `signal_exit`, `time_stop` (after `--max-hold`, default 24 candles), `data_gap`, `end_of_data`.
+
+Outputs: trades table, summary statistics (trade count, win rate, mean/median net return, standard error, t-stat, 95 % CI, profit factor, average win/loss, max drawdown of the cumulative per-trade return, average holding time), breakdowns by exit reason, and a **baseline**: the same exits, fees and slippage but entering on every candle whenever flat. **Read *EDGE vs BASELINE*, not raw profit**: the edge is the difference in mean net return with a Welch t-statistic. `--split 0.7` splits the period by entry time into in-sample (first 70 %) and out-of-sample parts and reports each separately; judge the out-of-sample part.
