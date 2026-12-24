@@ -856,3 +856,30 @@ Outputs: trades table, summary statistics (trade count, win rate, mean/median ne
 Properties covered by tests: next-open entry, stop-before-target, gap fills, no trades across gaps, baseline fairness, and "results on a prefix of the data equal the prefix of a full run".
 
 ---
+
+
+## 15. CLI reference
+
+Entry point: `signal-engine <command>` or `python -m signal_engine.cli <command>`.
+
+| Command | What it does |
+|---|---|
+| `seed-symbols` | load `configs/symbols.yaml` into `symbols` |
+| `ingest` | one ingest pass |
+| `compute` | one indicator pass |
+| `evaluate` | one strategy pass |
+| `run` | ingest → compute → evaluate (→ notify → watch), once |
+| `schedule [--no-initial-run]` | run after every candle close, forever |
+| `notify-test` | send a test message to every enabled channel |
+| `alerts [--hours N] [--rule NAME]` | preview what the alert rules select; sends nothing |
+| `sql-queries [--out DIR]` | regenerate `sql/queries/*.sql` from `alert_rules.yaml` |
+| `plan --entry --qty --tp --sl [--fee]` | take-profit / stop-loss / break-even calculator, no database |
+| `position-add --symbol --entry --qty [--tp --sl --trail --fee --note]` | record a purchase and watch it |
+| `position-list [--all]` | list positions with their last snapshot |
+| `position-close --id --price [--reason]` | mark as sold, print net result after fees |
+| `watch [--digest]` | run the position watcher once |
+| `backtest [--strategy --version --tp --sl --max-hold --fee --slippage-bps --entry --exit-on --split --csv]` | replay stored signals |
+
+`plan` runs without a database or logging setup. All other commands set up logging first (console plus `logs/signal_engine.log`).
+
+---
